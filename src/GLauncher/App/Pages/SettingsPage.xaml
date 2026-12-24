@@ -1,0 +1,56 @@
+<Page
+    x:Class="GLauncher.App.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel MaxWidth="900" Margin="24,16,24,24" Spacing="4">
+            <TextBlock Style="{StaticResource SectionStyle}" Text="游戏" />
+            <Grid Style="{StaticResource CardStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="游戏程序" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.GameExe, Mode=OneWay}" />
+                </StackPanel>
+                <Button Grid.Column="1" Command="{x:Bind ViewModel.ChooseGameCommand}" Content="选择" />
+            </Grid>
+            <Grid Style="{StaticResource CardStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="300" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="自定义启动参数" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="原样附加到游戏命令行。" />
+                </StackPanel>
+                <TextBox Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="自定义启动参数" PlaceholderText="-screen-width 1920 -screen-height 1080" Text="{x:Bind ViewModel.Arguments, Mode=TwoWay}" />
+                <ToggleSwitch Grid.Column="2" AutomationProperties.Name="启用自定义启动参数" IsOn="{x:Bind ViewModel.ArgumentsEnabled, Mode=TwoWay}" Style="{StaticResource SwitchStyle}" />
+            </Grid>
+
+            <TextBlock Style="{StaticResource SectionStyle}" Text="数据" />
+            <Grid Style="{StaticResource CardStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="数据目录" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.DataDir}" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="保存设置、插件参数、日志和账号登录信息。accounts.json 可用于登录账号，请勿分享。" />
+                </StackPanel>
+                <Button Grid.Column="1" Command="{x:Bind ViewModel.OpenDataDirCommand}" Content="打开" />
+            </Grid>
+
+            <TextBlock Style="{StaticResource SectionStyle}" Text="关于" />
+            <Grid Style="{StaticResource CardStyle}">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind ViewModel.Version}" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="纯本地运行，不访问网络。启动器使用 MIT 许可证，包含 FufuLauncher 的代码；GUnlocker 使用 AGPL-3.0 许可证。" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

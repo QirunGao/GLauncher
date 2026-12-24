@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SatelliteResourceLanguages>zh-Hans;zh-CN</SatelliteResourceLanguages>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <StartupObject>GLauncher.Program</StartupObject>
+    <Version>1.0.0</Version>
+    <Copyright>MIT License, includes code from FufuLauncher</Copyright>
+    <!-- GUnlocker is built separately; its output is copied next to the launcher. -->
+    <GUnlockerDir Condition="'$(GUnlockerDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\GUnlocker\bin\x64\Release\</GUnlockerDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.4" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.382" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.2.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Remove="App\LauncherApp.xaml" />
+    <ApplicationDefinition Include="App\LauncherApp.xaml" />
+    <Content Update="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(GUnlockerDir)GUnlocker.dll;$(GUnlockerDir)config.ini" LinkBase="GUnlocker"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CheckGUnlocker" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(GUnlockerDir)GUnlocker.dll') Or !Exists('$(GUnlockerDir)config.ini')"
+           Text="找不到 GUnlocker 的编译结果：$(GUnlockerDir)。请先以 Release|x64 编译 GUnlocker.sln，或用 /p:GUnlockerDir= 指定目录。" />
+  </Target>
+
+</Project>

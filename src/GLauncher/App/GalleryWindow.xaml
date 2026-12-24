@@ -1,0 +1,105 @@
+<Window
+    x:Class="GLauncher.App.GalleryWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:GLauncher.App"
+    Title="截图画廊">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.Resources>
+            <CollectionViewSource x:Name="Grouped" IsSourceGrouped="True" />
+        </Grid.Resources>
+
+        <TitleBar x:Name="GalleryTitleBar" Title="截图画廊" />
+
+        <GridView
+            x:Name="Overview"
+            Grid.Row="1"
+            Padding="24"
+            IsItemClickEnabled="True"
+            ItemClick="Overview_ItemClick"
+            ItemsSource="{x:Bind Grouped.View, Mode=OneWay}"
+            SelectionMode="None">
+            <GridView.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate x:DataType="local:GalleryGroup">
+                            <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind Date}" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </GridView.GroupStyle>
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="local:GalleryItem">
+                    <Grid
+                        Width="240"
+                        Height="135"
+                        AutomationProperties.Name="{x:Bind Name}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        CornerRadius="8"
+                        ToolTipService.ToolTip="{x:Bind Description}">
+                        <Image Source="{x:Bind Thumbnail}" Stretch="UniformToFill" />
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+
+        <TextBlock
+            x:Name="EmptyText"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Style="{StaticResource SubtitleTextBlockStyle}"
+            Text="还没有截图"
+            Visibility="Collapsed" />
+
+        <Grid x:Name="Details" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <CommandBar DefaultLabelPosition="Right">
+                <CommandBar.Content>
+                    <TextBlock x:Name="DetailsName" Margin="16,14,0,0" />
+                </CommandBar.Content>
+                <AppBarButton Click="Back_Click" Icon="Back" Label="返回" />
+                <AppBarSeparator />
+                <AppBarButton Click="Copy_Click" Icon="Copy" Label="复制" />
+                <AppBarButton Click="Cut_Click" Icon="Cut" Label="剪切" />
+                <AppBarButton Click="Delete_Click" Icon="Delete" Label="删除" />
+                <AppBarButton Click="Show_Click" Icon="Folder" Label="打开所在文件夹" />
+                <AppBarButton Click="Open_Click" Icon="OpenFile" Label="打开方式" />
+            </CommandBar>
+            <FlipView
+                x:Name="Viewer"
+                Grid.Row="1"
+                Margin="12"
+                Background="Transparent"
+                SelectionChanged="Viewer_SelectionChanged">
+                <FlipView.ItemTemplate>
+                    <DataTemplate x:DataType="local:GalleryItem">
+                        <ScrollViewer
+                            x:Name="Zoom"
+                            HorizontalScrollBarVisibility="Auto"
+                            HorizontalScrollMode="Auto"
+                            MaxZoomFactor="10"
+                            MinZoomFactor="0.5"
+                            VerticalScrollBarVisibility="Auto"
+                            ZoomMode="Enabled">
+                            <Grid Width="{Binding ElementName=Zoom, Path=ViewportWidth}" Height="{Binding ElementName=Zoom, Path=ViewportHeight}">
+                                <Image Source="{x:Bind Image}" />
+                            </Grid>
+                        </ScrollViewer>
+                    </DataTemplate>
+                </FlipView.ItemTemplate>
+            </FlipView>
+        </Grid>
+    </Grid>
+</Window>
