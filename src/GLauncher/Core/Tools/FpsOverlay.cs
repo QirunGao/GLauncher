@@ -96,11 +96,15 @@ internal sealed unsafe class FpsOverlay : WindowThread
     protected override void OnCreated()
     {
         _brush = PInvoke.CreateSolidBrush(Background);
-        fixed (char* face = "Consolas")
+        var font = new LOGFONTW
         {
-            _font = PInvoke.CreateFont(Scale(24), 0, 0, 0, 700, 0, 0, 0, FONT_CHARSET.DEFAULT_CHARSET, 0, 0,
-                FONT_QUALITY.NONANTIALIASED_QUALITY, 0, face);
-        }
+            lfHeight = Scale(24),
+            lfWeight = 700,
+            lfCharSet = FONT_CHARSET.DEFAULT_CHARSET,
+            lfQuality = FONT_QUALITY.NONANTIALIASED_QUALITY,
+            lfFaceName = "Consolas"
+        };
+        _font = PInvoke.CreateFontIndirect(&font);
         if (_brush.IsNull || _font.IsNull) throw new LauncherException("无法创建 FPS 覆盖层的绘图资源。");
         if (!PInvoke.SetLayeredWindowAttributes(Window, Background, 0, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_COLORKEY))
             throw LauncherException.FromLastError("无法设置 FPS 覆盖层透明");

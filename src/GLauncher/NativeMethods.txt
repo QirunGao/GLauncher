@@ -1,6 +1,6 @@
 BeginPaint
 CreateDirect3D11DeviceFromDXGIDevice
-CreateFont
+CreateFontIndirect
 CreateProcess
 CreateRemoteThread
 CreateSolidBrush
