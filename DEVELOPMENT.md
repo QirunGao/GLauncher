@@ -4,7 +4,7 @@
 
 需要 Windows 11 x64 和 .NET SDK 10.0.4xx（版本由 `global.json` 固定，因为新版 SDK 会增加警告，而警告会使编译失败）。
 
-免安装版：
+不打包的程序，用于开发和测试：
 
 ```powershell
 dotnet build src\GLauncher -c Release -p:Platform=x64
@@ -12,7 +12,7 @@ dotnet build src\GLauncher -c Release -p:Platform=x64
 
 输出在 `src\GLauncher\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64`。
 
-安装包，输出在 `src\GLauncher\bin\msix\package`：
+未签名的安装包，输出在 `src\GLauncher\bin\msix\package`：
 
 ```powershell
 dotnet build src\GLauncher -c Release -p:Platform=x64 -p:Msix=true

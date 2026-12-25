@@ -12,22 +12,11 @@
 
 ## 安装
 
-需要 Windows 11 x64 和 [.NET 10 运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）。在 [Releases](https://github.com/QirunGao/GLauncher/releases) 下载，二选一：
+需要 Windows 11 x64 和 [.NET 10 运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）。在 [Releases](https://github.com/QirunGao/GLauncher/releases) 下载 `GLauncher-<版本>-unsigned.msix`。
 
-| 文件 | 说明 |
-| --- | --- |
-| `GLauncher-<版本>-portable.zip` | 免安装版。解压后运行 `GLauncher.exe`，**不需要签名** |
-| `GLauncher-<版本>-unsigned.msix` | 安装版。由系统管理安装和卸载，**没有签名，必须先自己签名才能安装** |
+**安装包没有签名，必须先自己签名才能安装。**
 
-程序没有签名，Windows 可能会提示未知发布者。
-
-### 给安装版签名
-
-先安装 Windows SDK，已经装过可以跳过：
-
-```powershell
-winget install --id Microsoft.WindowsSDK.10.0.26100
-```
+### 签名并安装
 
 以**管理员身份**打开 PowerShell，进入下载文件夹，把第一行的文件名改成实际的名称，然后依次运行：
 
@@ -41,14 +30,20 @@ $file = Convert-Path .\GLauncher-v1.0.0-unsigned.msix
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=GQR Code Signing' -CertStoreLocation Cert:\CurrentUser\My
 ```
 
-用 Windows SDK 中的 SignTool 签名（Windows 自带的签名命令不支持 MSIX）：
+下载微软的签名工具 SignTool（约 22 MB，不需要安装，签完可以删除）：
 
 ```powershell
-$signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1).FullName
+Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Windows.SDK.BuildTools/10.0.26100.9457 -OutFile signtool.zip
 ```
 
 ```powershell
-& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $file
+Expand-Archive signtool.zip signtool
+```
+
+签名：
+
+```powershell
+& (Convert-Path .\signtool\bin\*\x64\signtool.exe) sign /fd SHA256 /sha1 $cert.Thumbprint $file
 ```
 
 让这台电脑信任这张证书：
@@ -81,12 +76,7 @@ Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
 
 ## 数据
 
-| 版本 | 位置 |
-| --- | --- |
-| 免安装版 | `%LOCALAPPDATA%\GLauncher` |
-| 安装版 | `%LOCALAPPDATA%\Packages\GLauncher_<发布者 ID>\LocalState`，**卸载时会一起删除** |
-
-两个版本的数据互不共享。在设置页可以打开数据文件夹，也可以用环境变量 `GLAUNCHER_DATA_DIR` 更改位置。
+保存在 `%LOCALAPPDATA%\Packages\GLauncher_<发布者 ID>\LocalState`，**卸载时会一起删除**。在设置页可以打开这个文件夹，也可以用环境变量 `GLAUNCHER_DATA_DIR` 更改位置。
 
 | 文件 | 内容 |
 | --- | --- |

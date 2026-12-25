@@ -54,9 +54,7 @@ jobs:
 
       - name: Collect
         run: |
-          New-Item -ItemType Directory package\portable | Out-Null
-          Copy-Item GLauncher\src\GLauncher\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\* package\portable -Recurse
-          Copy-Item GLauncher\LICENSE package\portable
+          New-Item -ItemType Directory package | Out-Null
           $msix = @(Get-ChildItem GLauncher\src\GLauncher\bin\msix\package -Recurse -Filter GLauncher_*.msix)
           if ($msix.Count -ne 1) { throw "Expected one package, found $($msix.Count)" }
           Copy-Item $msix[0].FullName package\GLauncher-unsigned.msix
@@ -83,6 +81,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          (cd package/portable && zip -qr "../../GLauncher-$TAG-portable.zip" .)
           mv package/GLauncher-unsigned.msix "GLauncher-$TAG-unsigned.msix"
-          gh release create "$TAG" "GLauncher-$TAG-portable.zip" "GLauncher-$TAG-unsigned.msix" --repo "$GITHUB_REPOSITORY" --title "GLauncher $TAG" --generate-notes --verify-tag
+          gh release create "$TAG" "GLauncher-$TAG-unsigned.msix" --repo "$GITHUB_REPOSITORY" --title "GLauncher $TAG" --generate-notes --verify-tag
