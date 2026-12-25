@@ -1,3 +1,5 @@
+<img src="src/GLauncher/Assets/Icon.svg" width="96" alt="">
+
 # GLauncher
 
 纯本地的原神启动器，不访问网络。只支持国际服（`GenshinImpact.exe`）。
@@ -21,7 +23,7 @@
 以**管理员身份**打开 PowerShell，进入下载文件夹，把第一行的文件名改成实际的名称，然后依次运行：
 
 ```powershell
-$file = Convert-Path .\GLauncher-v1.0.0-unsigned.msix
+$file = Convert-Path .\GLauncher-v1.0.1-unsigned.msix
 ```
 
 创建一张只属于你自己的证书。名称必须与下面完全相同，否则无法安装：

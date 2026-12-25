@@ -7,7 +7,7 @@
 
   <!-- Publisher must be the subject of the signing certificate. Increase Version for every package that is installed
        over another one. -->
-  <Identity Name="GLauncher" Publisher="CN=GQR Code Signing" Version="1.0.0.0" />
+  <Identity Name="GLauncher" Publisher="CN=GQR Code Signing" Version="1.0.1.0" />
 
   <Properties>
     <DisplayName>GLauncher</DisplayName>

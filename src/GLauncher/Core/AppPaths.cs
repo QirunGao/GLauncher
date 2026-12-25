@@ -27,6 +27,8 @@ public sealed class AppPaths
     public string SessionLog => Path.Combine(LogDir, "session.log");
     public string UnlockerLog => Path.Combine(LogDir, "GUnlocker.log");
 
+    public static string Icon => Path.Combine(AppContext.BaseDirectory, "Assets", "Icon.ico");
+    public static string TitleBarIcon => Path.Combine(AppContext.BaseDirectory, "Assets", "Icon.png");
     public static string HelpImage(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", "Help", name);
 
     /// <summary>Whether the launcher was installed as an MSIX package.</summary>

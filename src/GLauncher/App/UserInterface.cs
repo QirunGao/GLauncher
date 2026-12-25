@@ -6,6 +6,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Windows.Storage.Pickers;
 using Windows.Graphics;
 using Windows.Win32;
@@ -19,12 +20,14 @@ public sealed class UserInterface
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
     private Window? _window;
 
-    /// <summary>Uses the window for dialogs and gives it the custom title bar and its initial size.</summary>
-    public void Attach(Window window, UIElement titleBar, int width, int height)
+    /// <summary>Uses the window for dialogs and gives it the custom title bar, the icon and its initial size.</summary>
+    public void Attach(Window window, TitleBar titleBar, int width, int height)
     {
         _window = window;
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(titleBar);
+        titleBar.IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri(AppPaths.TitleBarIcon)) };
+        window.AppWindow.SetIcon(AppPaths.Icon);
         window.AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
         window.AppWindow.Resize(new SizeInt32(Scale(width), Scale(height)));
     }
