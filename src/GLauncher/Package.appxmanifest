@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap virtualization rescap">
+
+  <!-- Publisher must be the subject of the signing certificate. Increase Version for every package that is installed
+       over another one. -->
+  <Identity Name="GLauncher" Publisher="CN=GQR Code Signing" Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>GLauncher</DisplayName>
+    <PublisherDisplayName>GQR</PublisherDisplayName>
+    <Logo>Package\StoreLogo.png</Logo>
+    <!-- The login data belongs to the game, which must see what the launcher writes. All other registry changes stay
+         private to the package. -->
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\miHoYo\Genshin Impact</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="zh-CN" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements DisplayName="GLauncher" Description="纯本地的原神启动器" BackgroundColor="transparent"
+                          Square150x150Logo="Package\Square150x150Logo.png" Square44x44Logo="Package\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <!-- For ExcludedKeys. -->
+    <rescap:Capability Name="unvirtualizedResources" />
+    <!-- For the helper that starts the game. -->
+    <rescap:Capability Name="allowElevation" />
+  </Capabilities>
+</Package>

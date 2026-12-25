@@ -28,7 +28,7 @@ public sealed class HookTests : TemporaryData
     [InlineData("1")]
     public void InstallsAllHooks(string switches)
     {
-        var config = new PluginConfig(Paths.PluginConfigFile, AppPaths.PluginSchema);
+        var config = new PluginConfig(Paths.PluginConfigFile, () => BuiltPlugin);
         foreach (var option in config.Schema.Options.Where(o => o.Kind == PluginValueKind.Bool &&
                                                                 o.Section is not ("DebugConsole" or "DumpOffsets")))
             config.Set(option.Section, switches);

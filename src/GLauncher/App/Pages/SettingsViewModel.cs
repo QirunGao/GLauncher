@@ -27,6 +27,9 @@ public sealed partial class SettingsViewModel(AppPaths paths, SettingsStore sett
 
     public string DataDir => paths.DataDir;
 
+    public string DataHint { get; } = "保存设置、插件参数、日志和账号登录信息。accounts.json 可用于登录账号，请勿分享。" +
+                                      (AppPaths.IsPackaged ? "卸载应用会删除这些内容，需要时请先备份。" : "");
+
     public string Version { get; } = $"GLauncher {typeof(SettingsViewModel).Assembly.GetName().Version!.ToString(3)}";
 
     private void Change(Func<AppSettings, AppSettings> change) =>
@@ -35,7 +38,7 @@ public sealed partial class SettingsViewModel(AppPaths paths, SettingsStore sett
     [RelayCommand]
     private Task ChooseGameAsync() => ui.TryAsync("无法使用所选文件", async () =>
     {
-        if (await ui.PickExeAsync() is not { } path) return;
+        if (await ui.PickFileAsync(".exe") is not { } path) return;
         var game = GameInstallation.Open(path);
         Change(s => s with { GameExe = game.ExePath });
     });

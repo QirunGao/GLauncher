@@ -86,13 +86,21 @@ public sealed partial class PluginOptionItem(PluginOption option, PluginConfig c
     private void Notify() => OnPropertyChanged("");
 }
 
-public sealed partial class PluginViewModel(PluginConfig config, SettingsStore settings, UserInterface ui)
-    : ObservableObject
+public sealed partial class PluginViewModel(AppPaths paths, PluginConfig config, SettingsStore settings,
+    UserInterface ui) : ObservableObject
 {
+    private PluginSchema? _shown;
+
     [ObservableProperty] public partial IReadOnlyList<PluginGroup> Groups { get; private set; } = [];
     [ObservableProperty] public partial string Description { get; private set; } = "";
     [ObservableProperty] public partial string Error { get; private set; } = "";
     [ObservableProperty] public partial bool HasError { get; private set; }
+    [ObservableProperty] public partial bool IsInstalled { get; private set; }
+    [ObservableProperty] public partial bool NeedsTrust { get; private set; }
+
+    public string Folder => Files.Folder;
+    public bool HasCustomFolder => settings.Current.PluginFolder.Length != 0;
+    private PluginFiles Files => PluginFiles.Of(paths, settings.Current);
 
     public bool PluginEnabled
     {
@@ -103,13 +111,26 @@ public sealed partial class PluginViewModel(PluginConfig config, SettingsStore s
     public void Refresh()
     {
         OnPropertyChanged(nameof(PluginEnabled));
+        OnPropertyChanged(nameof(Folder));
+        OnPropertyChanged(nameof(HasCustomFolder));
         try
         {
-            var values = config.Load();
-            if (Groups.Count == 0)
+            IsInstalled = Files.Exist;
+            NeedsTrust = IsInstalled && Files.ReadHash() != settings.Current.PluginHash;
+            if (!IsInstalled)
             {
-                Description = $"版本 {config.Schema.Version}，{config.Schema.Description}";
-                Groups = config.Schema.Options.GroupBy(o => o.Group)
+                Description = "还没有安装插件。请下载并解压 GUnlocker，然后点击“导入”选择其中的 GUnlocker.dll。";
+                Clear();
+                HasError = false;
+                return;
+            }
+            var values = config.Load();
+            var schema = config.Schema;
+            if (_shown != schema)
+            {
+                _shown = schema;
+                Description = $"版本 {schema.Version}，{schema.Description}";
+                Groups = schema.Options.GroupBy(o => o.Group)
                     .Select(g => new PluginGroup(g.Key,
                         g.Select(o => new PluginOptionItem(o, config, ui)).ToList())).ToList();
             }
@@ -119,10 +140,59 @@ public sealed partial class PluginViewModel(PluginConfig config, SettingsStore s
         catch (Exception e)
         {
             Log.Write(e.ToString());
-            Groups = [];
+            Clear();
             Error = UserInterface.Describe(e);
             HasError = true;
         }
+    }
+
+    private void Clear()
+    {
+        _shown = null;
+        Groups = [];
+    }
+
+    [RelayCommand]
+    private async Task ImportAsync()
+    {
+        await ui.TryAsync("无法导入插件", async () =>
+        {
+            if (await ui.PickFileAsync(".dll") is not { } dll) return;
+            var hash = Files.Import(dll);
+            settings.Update(s => s with { PluginHash = hash });
+        });
+        Refresh();
+    }
+
+    [RelayCommand]
+    private async Task ChooseFolderAsync()
+    {
+        await ui.TryAsync("无法更改插件目录", async () =>
+        {
+            if (await ui.PickFolderAsync() is { } folder) UseFolder(folder);
+        });
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void UseDefaultFolder()
+    {
+        ui.Try("无法更改插件目录", () => UseFolder(""));
+        Refresh();
+    }
+
+    /// <summary>A plugin that is already in the folder must be confirmed before it is used.</summary>
+    private void UseFolder(string folder) => settings.Update(s => s with { PluginFolder = folder });
+
+    [RelayCommand]
+    private async Task TrustAsync()
+    {
+        var hash = "";
+        if (!ui.Try("无法读取插件", () => hash = Files.ReadHash())) return;
+        if (!await ui.ConfirmAsync("确认插件文件",
+                $"插件会在以管理员权限运行的游戏中执行。只确认你自己下载或更新的文件。\n\n{Files.Dll}\nSHA-256：{hash}", "确认使用")) return;
+        ui.Try("无法保存设置", () => settings.Update(s => s with { PluginHash = hash }));
+        Refresh();
     }
 
     [RelayCommand]

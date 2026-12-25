@@ -23,7 +23,7 @@ public sealed class SessionTests : TemporaryData
     public SessionTests()
     {
         _settings = new SettingsStore(Paths);
-        _plugin = new PluginConfig(Paths.PluginConfigFile, AppPaths.PluginSchema);
+        _plugin = new PluginConfig(Paths.PluginConfigFile, () => PluginFiles.Of(Paths, _settings.Current));
         _game = Path.Combine(Paths.DataDir, "GenshinImpact.exe");
     }
 
@@ -92,10 +92,27 @@ public sealed class SessionTests : TemporaryData
     {
         var marker = Path.Combine(Paths.DataDir, "marker.txt");
         UseGame($"/c echo x>\"{marker}\"");
-        _settings.Update(s => s with { PluginEnabled = true });
+        var files = PluginFiles.Of(Paths, _settings.Current);
+        _settings.Update(s => s with { PluginEnabled = true, PluginHash = files.Import(BuiltPlugin.Dll) });
         var error = await Assert.ThrowsAsync<LauncherException>(Service().StartAsync);
         Assert.Contains("不支持当前的游戏版本", error.Message);
         Assert.False(File.Exists(marker));
+        Assert.False(File.Exists(Paths.SessionLog)); // The helper was not even asked for.
+    }
+
+    [Fact]
+    public async Task ChangedOrMissingPluginIsNotLoaded()
+    {
+        UseGame("/c exit 0");
+        _settings.Update(s => s with { PluginEnabled = true });
+        Assert.Contains("还没有安装插件",
+            (await Assert.ThrowsAsync<LauncherException>(Service().StartAsync)).Message);
+
+        var files = PluginFiles.Of(Paths, _settings.Current);
+        _settings.Update(s => s with { PluginHash = files.Import(BuiltPlugin.Dll) });
+        File.AppendAllText(files.Dll, "x");
+        Assert.Contains("与确认过的不同",
+            (await Assert.ThrowsAsync<LauncherException>(Service().StartAsync)).Message);
         Assert.False(File.Exists(Paths.SessionLog)); // The helper was not even asked for.
     }
 

@@ -39,7 +39,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="数据目录" />
                     <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.DataDir}" />
-                    <TextBlock Style="{StaticResource HintStyle}" Text="保存设置、插件参数、日志和账号登录信息。accounts.json 可用于登录账号，请勿分享。" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.DataHint}" />
                 </StackPanel>
                 <Button Grid.Column="1" Command="{x:Bind ViewModel.OpenDataDirCommand}" Content="打开" />
             </Grid>

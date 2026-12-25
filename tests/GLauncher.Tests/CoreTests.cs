@@ -12,6 +12,9 @@ public abstract class TemporaryData : IDisposable
 {
     protected AppPaths Paths { get; } = new(Path.Combine(Path.GetTempPath(), $"GLauncherTests-{Guid.NewGuid():N}"));
 
+    /// <summary>The built plugin, copied next to the tests.</summary>
+    protected static PluginFiles BuiltPlugin { get; } = new(Path.Combine(AppContext.BaseDirectory, "GUnlocker"));
+
     public void Dispose() => Directory.Delete(Paths.DataDir, true);
 }
 
@@ -47,6 +50,8 @@ public sealed class SettingsTests : TemporaryData
     [InlineData("null")]
     [InlineData("""{ "Unknown": 1 }""")]
     [InlineData("""{ "QuickFps": null }""")]
+    [InlineData("""{ "PluginFolder": null }""")]
+    [InlineData("""{ "PluginFolder": "relative" }""")]
     [InlineData("""{ "QuickFps": { "AdjustStep": 0 } }""")]
     [InlineData("""{ "QuickFps": { "Presets": [] } }""")]
     [InlineData("""{ "Screenshot": { "Folder": "relative" } }""")]
@@ -83,8 +88,8 @@ public sealed class SettingsTests : TemporaryData
 
 public sealed class PluginConfigTests : TemporaryData
 {
-    private readonly PluginSchema _schema = PluginSchema.Load(AppPaths.PluginSchema);
-    private PluginConfig Config => new(Paths.PluginConfigFile, AppPaths.PluginSchema);
+    private readonly PluginSchema _schema = PluginSchema.Load(BuiltPlugin.Schema);
+    private PluginConfig Config => new(Paths.PluginConfigFile, () => BuiltPlugin);
 
     [Fact]
     public void ShippedSchemaIsComplete()
@@ -186,11 +191,11 @@ public sealed class PluginConfigTests : TemporaryData
     public void QuickFpsNeedsUnlockedFrameRate()
     {
         var settings = new AppSettings { QuickFps = new QuickFpsSettings { Enabled = true } };
-        Assert.Throws<LauncherException>(() => LaunchRules.Check(settings, Config.Load()));
+        Assert.Throws<LauncherException>(() => LaunchRules.Check(settings, Config.Load));
         settings = settings with { PluginEnabled = true };
-        LaunchRules.Check(settings, Config.Load());
+        LaunchRules.Check(settings, Config.Load);
         Config.Set("FpsUnlock", "0");
-        Assert.Throws<LauncherException>(() => LaunchRules.Check(settings, Config.Load()));
+        Assert.Throws<LauncherException>(() => LaunchRules.Check(settings, Config.Load));
     }
 }
 

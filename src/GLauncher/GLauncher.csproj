@@ -21,8 +21,23 @@
     <StartupObject>GLauncher.Program</StartupObject>
     <Version>1.0.0</Version>
     <Copyright>MIT License, includes code from FufuLauncher</Copyright>
-    <!-- GUnlocker is built separately; its output is copied next to the launcher. -->
-    <GUnlockerDir Condition="'$(GUnlockerDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\GUnlocker\bin\x64\Release\</GUnlockerDir>
+  </PropertyGroup>
+
+  <!-- dotnet build -p:Msix=true creates the installable package. It has its own folders, because the tests run the
+       unpackaged program. -->
+  <PropertyGroup Condition="'$(Msix)' == 'true'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+    <DebugType>embedded</DebugType>
+    <AppxPackageDir>$(MSBuildThisFileDirectory)bin\msix\package\</AppxPackageDir>
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <OutputPath>bin\msix\build\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <IntermediateOutputPath>obj\msix\</IntermediateOutputPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -37,13 +52,6 @@
     <Page Remove="App\LauncherApp.xaml" />
     <ApplicationDefinition Include="App\LauncherApp.xaml" />
     <Content Update="Assets\**" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(GUnlockerDir)GUnlocker.dll;$(GUnlockerDir)config.ini" LinkBase="GUnlocker"
-             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-
-  <Target Name="CheckGUnlocker" BeforeTargets="PrepareForBuild">
-    <Error Condition="!Exists('$(GUnlockerDir)GUnlocker.dll') Or !Exists('$(GUnlockerDir)config.ini')"
-           Text="找不到 GUnlocker 的编译结果：$(GUnlockerDir)。请先以 Release|x64 编译 GUnlocker.sln，或用 /p:GUnlockerDir= 指定目录。" />
-  </Target>
 
 </Project>

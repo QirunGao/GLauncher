@@ -3,14 +3,25 @@ using System.Text;
 namespace GLauncher.Core.Plugin;
 
 /// <summary>The user's option values. GUnlocker reads this file and reloads it when it changes.</summary>
-/// <remarks>The schema is read on first use, so that the game can start without the plugin files when the plugin
-/// is turned off.</remarks>
-public sealed class PluginConfig(string path, string schemaPath)
+/// <param name="files">The installed plugin, which the user can replace at any time.</param>
+public sealed class PluginConfig(string path, Func<PluginFiles> files)
 {
-    private PluginSchema? _schema;
+    private (string Path, DateTime Written, PluginSchema Schema)? _loaded;
 
     public string Path { get; } = path;
-    public PluginSchema Schema => _schema ??= PluginSchema.Load(schemaPath);
+
+    /// <summary>The options of the installed plugin. The same object is returned until its file changes.</summary>
+    public PluginSchema Schema
+    {
+        get
+        {
+            var file = files().Schema;
+            var written = File.GetLastWriteTimeUtc(file);
+            if (_loaded is not { } loaded || loaded.Path != file || loaded.Written != written)
+                _loaded = loaded = (file, written, PluginSchema.Load(file));
+            return loaded.Schema;
+        }
+    }
 
     /// <summary>Reads all values and writes the file when it is missing or lacks newly added options.</summary>
     public IReadOnlyDictionary<string, string> Load()
@@ -50,6 +61,7 @@ public sealed class PluginConfig(string path, string schemaPath)
     private Dictionary<string, string> Read(out bool complete)
     {
         complete = false;
+        var options = Schema.Options;
         var values = new Dictionary<string, string>();
         try
         {
@@ -58,9 +70,9 @@ public sealed class PluginConfig(string path, string schemaPath)
                 foreach (var section in Ini.Parse(SharedFile.Read(Path)))
                     values[section.Name] = section.Values.GetValueOrDefault("Value")
                                            ?? throw new LauncherException($"[{section.Name}] 缺少 Value");
-                complete = Schema.Options.All(o => values.ContainsKey(o.Section));
+                complete = options.All(o => values.ContainsKey(o.Section));
             }
-            foreach (var option in Schema.Options)
+            foreach (var option in options)
             {
                 values.TryAdd(option.Section, option.Default);
                 option.Validate(values[option.Section]);

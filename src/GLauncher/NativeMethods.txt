@@ -14,6 +14,7 @@ DrawText
 EndPaint
 EnumWindows
 GetAsyncKeyState
+GetCurrentPackageFullName
 GetDpiForSystem
 GetExitCodeThread
 GetForegroundWindow

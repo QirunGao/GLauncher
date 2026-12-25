@@ -8,6 +8,13 @@ public sealed record AppSettings
     public bool LaunchArgumentsEnabled { get; init; }
     public string LaunchArguments { get; init; } = "";
     public bool PluginEnabled { get; init; }
+
+    /// <summary>Empty for the default folder.</summary>
+    public string PluginFolder { get; init; } = "";
+
+    /// <summary>The hash of the plugin library that the user has chosen, see PluginFiles.</summary>
+    public string PluginHash { get; init; } = "";
+
     public bool FpsOverlayEnabled { get; init; }
     public QuickFpsSettings QuickFps { get; init; } = new();
     public ScreenshotSettings Screenshot { get; init; } = new();
@@ -15,7 +22,10 @@ public sealed record AppSettings
     /// <summary>Rejects values that the tools cannot use. Nothing is corrected silently.</summary>
     public void Validate()
     {
-        if (QuickFps is null || Screenshot is null) throw new LauncherException("设置内容不完整。");
+        if (QuickFps is null || Screenshot is null || PluginFolder is null || PluginHash is null)
+            throw new LauncherException("设置内容不完整。");
+        if (PluginFolder.Length != 0 && !Path.IsPathFullyQualified(PluginFolder))
+            throw new LauncherException($"插件目录必须是完整路径：{PluginFolder}");
         QuickFps.Validate();
         Screenshot.Validate();
 

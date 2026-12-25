@@ -55,15 +55,18 @@ internal sealed class GameSession : IDisposable
             {
                 var settings = SettingsStore.Read(paths.SettingsFile);
                 var installation = GameInstallation.Open(settings.GameExe);
-                var plugin = new PluginConfig(paths.PluginConfigFile, AppPaths.PluginSchema);
-                if (settings.PluginEnabled || settings.QuickFps.Enabled) LaunchRules.Check(settings, plugin.Load());
+                var files = PluginFiles.Of(paths, settings);
+                var plugin = new PluginConfig(paths.PluginConfigFile, () => files);
+                // Locked until the game has loaded it.
+                using var trusted = settings.PluginEnabled ? files.LockTrusted(settings.PluginHash) : null;
+                LaunchRules.Check(settings, plugin.Load);
 
                 Log.Write($"启动 {installation.ExePath}，插件{(settings.PluginEnabled ? "开启" : "关闭")}");
                 game = GameProcess.CreateSuspended(installation.ExePath,
                     settings.LaunchArgumentsEnabled ? settings.LaunchArguments : "");
                 pluginLoaded = settings.PluginEnabled;
                 if (pluginLoaded)
-                    game.Inject(AppPaths.PluginDll, paths.PluginConfigFile, paths.UnlockerLog);
+                    game.Inject(files.Dll, paths.PluginConfigFile, paths.UnlockerLog);
                 tools = new SessionTools(game.Id, plugin, Send);
                 tools.Apply(settings);
                 game.Resume();

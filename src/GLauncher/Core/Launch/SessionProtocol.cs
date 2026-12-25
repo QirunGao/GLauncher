@@ -28,13 +28,18 @@ internal static class SessionArguments
 
 internal static class LaunchRules
 {
-    /// <summary>Rejects tools that would have no effect with the current settings.</summary>
-    public static void Check(AppSettings settings, IReadOnlyDictionary<string, string> pluginValues)
+    /// <summary>Rejects damaged plugin values and tools that would have no effect with the current settings.</summary>
+    /// <param name="loadPluginValues">Called only if the plugin is turned on.</param>
+    public static void Check(AppSettings settings, Func<IReadOnlyDictionary<string, string>> loadPluginValues)
     {
-        if (!settings.QuickFps.Enabled) return;
         if (!settings.PluginEnabled)
-            throw new LauncherException("快捷调帧需要插件。请开启插件总开关，或关闭快捷调帧。");
-        RequireFpsUnlock(pluginValues);
+        {
+            if (settings.QuickFps.Enabled)
+                throw new LauncherException("快捷调帧需要插件。请开启插件总开关，或关闭快捷调帧。");
+            return;
+        }
+        var values = loadPluginValues();
+        if (settings.QuickFps.Enabled) RequireFpsUnlock(values);
     }
 
     /// <summary>The option can also be turned off while the game runs.</summary>

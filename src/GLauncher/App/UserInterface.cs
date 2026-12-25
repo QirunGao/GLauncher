@@ -129,10 +129,11 @@ public sealed class UserInterface
 
     private WindowId WindowId => _window!.AppWindow.Id;
 
-    public async Task<string?> PickExeAsync()
+    /// <param name="extension">With the leading period.</param>
+    public async Task<string?> PickFileAsync(string extension)
     {
         var picker = new FileOpenPicker(WindowId) { CommitButtonText = "选择" };
-        picker.FileTypeFilter.Add(".exe");
+        picker.FileTypeFilter.Add(extension);
         return (await picker.PickSingleFileAsync())?.Path;
     }
 

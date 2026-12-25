@@ -38,8 +38,10 @@ public sealed class LaunchService(AppPaths paths, SettingsStore settings, Plugin
         var current = settings.Current;
         var installation = GameInstallation.Open(current.GameExe);
         if (GameInstallation.IsRunning()) throw new LauncherException("游戏已经在运行。");
-        if (current.PluginEnabled || current.QuickFps.Enabled) LaunchRules.Check(current, plugin.Load());
-        if (current.PluginEnabled) UnlockerCheck.Run(AppPaths.PluginDll, installation.ExePath);
+        var files = PluginFiles.Of(paths, current);
+        using var trusted = current.PluginEnabled ? files.LockTrusted(current.PluginHash) : null;
+        LaunchRules.Check(current, plugin.Load);
+        if (current.PluginEnabled) UnlockerCheck.Run(files.Dll, installation.ExePath);
     }
 
     private async Task RunHelperAsync()

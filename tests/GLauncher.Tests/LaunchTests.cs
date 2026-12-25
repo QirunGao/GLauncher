@@ -43,12 +43,12 @@ public sealed class LaunchTests : TemporaryData
     }
 
     [GameFileFact]
-    public void AcceptsSupportedGame() => UnlockerCheck.Run(AppPaths.PluginDll, GameFileFactAttribute.GameExe);
+    public void AcceptsSupportedGame() => UnlockerCheck.Run(BuiltPlugin.Dll, GameFileFactAttribute.GameExe);
 
     [Fact]
     public void RejectsOtherPrograms()
     {
-        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, Cmd));
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(BuiltPlugin.Dll, Cmd));
         Assert.Contains("不支持当前的游戏版本", error.Message);
     }
 
@@ -60,7 +60,7 @@ public sealed class LaunchTests : TemporaryData
     {
         var file = Path.Combine(Paths.DataDir, "GenshinImpact.exe");
         File.WriteAllText(file, content);
-        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, file));
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(BuiltPlugin.Dll, file));
         Assert.Contains("不是有效的游戏程序", error.Message);
     }
 
@@ -68,7 +68,7 @@ public sealed class LaunchTests : TemporaryData
     public void Rejects32BitPrograms()
     {
         var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "cmd.exe");
-        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, file));
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(BuiltPlugin.Dll, file));
         Assert.Contains("不是有效的游戏程序", error.Message);
     }
 
@@ -76,7 +76,7 @@ public sealed class LaunchTests : TemporaryData
     public void ReportsUnreadableGame()
     {
         var file = Path.Combine(Paths.DataDir, "missing.exe");
-        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, file));
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(BuiltPlugin.Dll, file));
         Assert.Contains("无法读取游戏文件", error.Message);
     }
 
@@ -95,10 +95,10 @@ public sealed class LaunchTests : TemporaryData
     [Fact]
     public void ReportsFailedInitialization()
     {
-        new PluginConfig(Paths.PluginConfigFile, AppPaths.PluginSchema).Load();
+        new PluginConfig(Paths.PluginConfigFile, () => BuiltPlugin).Load();
         using var game = GameProcess.CreateSuspended(Cmd, "/c exit 7");
         var error = Assert.Throws<LauncherException>(() =>
-            game.Inject(AppPaths.PluginDll, Paths.PluginConfigFile, Paths.UnlockerLog));
+            game.Inject(BuiltPlugin.Dll, Paths.PluginConfigFile, Paths.UnlockerLog));
         game.Terminate();
         Assert.StartsWith("插件初始化失败：\n", error.Message);
         Assert.True(error.Message.Length > 20, error.Message);

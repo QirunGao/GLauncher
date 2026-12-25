@@ -6,11 +6,17 @@
 
 ## 编译
 
-需要 Windows 11 x64、.NET 10 SDK、Visual Studio 2022（C++ 桌面开发）。`GUnlocker` 和 `GLauncher` 两个文件夹必须放在一起，先编译 GUnlocker：
+需要 Windows 11 x64 和 .NET 10 SDK。运行时需要 .NET 10 运行时。
+
+安装包（MSIX），用当前用户的代码签名证书签名：
 
 ```powershell
-& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" ..\GUnlocker\GUnlocker.sln /p:Configuration=Release /p:Platform=x64
+dotnet build src\GLauncher -c Release -p:Platform=x64 -p:Msix=true "-p:PackageCertificateThumbprint=$((Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=GQR Code Signing').Thumbprint)"
 ```
+
+输出在 `src\GLauncher\bin\msix\package`，双击其中的 `.msix` 安装。电脑必须信任签名证书的根证书。`src\GLauncher\Package.appxmanifest` 中的 `Publisher` 必须与证书的主题一致；每次发布都要增加其中的 `Version`，否则无法覆盖安装。
+
+免安装版本：
 
 ```powershell
 dotnet build src\GLauncher -c Release -p:Platform=x64
@@ -18,13 +24,19 @@ dotnet build src\GLauncher -c Release -p:Platform=x64
 
 输出在 `src\GLauncher\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64`，整个文件夹可以直接复制使用。
 
-测试：
+测试需要先编译 GUnlocker，且 `GUnlocker` 和 `GLauncher` 两个文件夹必须放在一起：
 
 ```powershell
 dotnet test tests\GLauncher.Tests -c Release -p:Platform=x64
 ```
 
 部分测试需要真实的游戏程序文件（只读取，不运行），默认位置是上级目录的 `GenshinImpact.exe`，可用环境变量 `GLAUNCHER_TEST_GAME` 指定。
+
+## 插件
+
+GUnlocker 单独下载。在插件页点击“导入”，选择 `GUnlocker.dll`，它和旁边的 `config.ini` 会复制到插件目录，默认是数据目录中的 `Plugin`，可以更改。
+
+启动器记录所选文件的 SHA-256，文件变化后必须在插件页重新确认才会加载，因为插件会在以管理员权限运行的游戏中执行。
 
 ## 启动过程
 
@@ -37,12 +49,13 @@ dotnet test tests\GLauncher.Tests -c Release -p:Platform=x64
 
 ## 数据
 
-保存在 `%LOCALAPPDATA%\GLauncher`，可用环境变量 `GLAUNCHER_DATA_DIR` 更改：
+安装版保存在 `%LOCALAPPDATA%\Packages\GLauncher_<发布者 ID>\LocalState`，**卸载时会一起删除**；免安装版保存在 `%LOCALAPPDATA%\GLauncher`。两者互不共享，可用环境变量 `GLAUNCHER_DATA_DIR` 更改：
 
 | 文件 | 内容 |
 | --- | --- |
 | `settings.json` | 启动器设置 |
 | `GUnlocker.ini` | 插件参数 |
+| `Plugin` | 插件文件 |
 | `accounts.json` | 账号登录信息，可用于登录账号，请勿分享 |
 | `Logs` | 启动器、辅助进程和插件的日志 |
 
