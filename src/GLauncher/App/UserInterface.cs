@@ -1,10 +1,14 @@
 using System.Diagnostics;
 using GLauncher.Core;
+using GLauncher.Core.Settings;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.Storage.Pickers;
+using Windows.Graphics;
+using Windows.Win32;
 
 namespace GLauncher.App;
 
@@ -15,7 +19,18 @@ public sealed class UserInterface
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
     private Window? _window;
 
-    public void Attach(Window window) => _window = window;
+    /// <summary>Uses the window for dialogs and gives it the custom title bar and its initial size.</summary>
+    public void Attach(Window window, UIElement titleBar, int width, int height)
+    {
+        _window = window;
+        window.ExtendsContentIntoTitleBar = true;
+        window.SetTitleBar(titleBar);
+        window.AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
+        window.AppWindow.Resize(new SizeInt32(Scale(width), Scale(height)));
+    }
+
+    /// <summary>Converts a length to physical pixels, which window sizes use.</summary>
+    public static int Scale(int length) => (int)(length * PInvoke.GetDpiForSystem() / 96);
 
     public void Post(Action action) => _dispatcher.TryEnqueue(() => action());
 
@@ -46,6 +61,14 @@ public sealed class UserInterface
             Report(failure, e);
             return false;
         }
+    }
+
+    /// <summary>Saves a changed setting and refreshes the controls afterwards, so that they return to the stored value
+    /// if it was rejected.</summary>
+    public void Save(SettingsStore settings, Func<AppSettings, AppSettings> change, Action refresh)
+    {
+        Try("无法保存设置", () => settings.Update(change));
+        Post(refresh);
     }
 
     private void Report(string failure, Exception exception)

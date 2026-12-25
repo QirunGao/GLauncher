@@ -29,11 +29,8 @@ public sealed partial class SettingsViewModel(AppPaths paths, SettingsStore sett
 
     public string Version { get; } = $"GLauncher {typeof(SettingsViewModel).Assembly.GetName().Version!.ToString(3)}";
 
-    private void Change(Func<AppSettings, AppSettings> change)
-    {
-        if (change(settings.Current) != settings.Current) ui.Try("无法保存设置", () => settings.Update(change));
-        ui.Post(() => OnPropertyChanged(""));
-    }
+    private void Change(Func<AppSettings, AppSettings> change) =>
+        ui.Save(settings, change, () => OnPropertyChanged(""));
 
     [RelayCommand]
     private Task ChooseGameAsync() => ui.TryAsync("无法使用所选文件", async () =>

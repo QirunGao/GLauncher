@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using Windows.Win32;
@@ -61,10 +60,10 @@ internal abstract unsafe class WindowThread : IDisposable
                     lpszClassName = classNamePointer
                 };
                 atom = PInvoke.RegisterClassEx(in windowClass);
-                if (atom == 0) throw LastError("注册窗口类失败");
+                if (atom == 0) throw LauncherException.FromLastError("注册窗口类失败");
                 Window = PInvoke.CreateWindowEx(options.ExStyle, classNamePointer, namePointer, options.Style,
                     options.X, options.Y, options.Width, options.Height, options.Parent, HMENU.Null, instance, null);
-                if (Window.IsNull) throw LastError("创建窗口失败");
+                if (Window.IsNull) throw LauncherException.FromLastError("创建窗口失败");
             }
             OnCreated();
             _ready.Set();
@@ -105,12 +104,6 @@ internal abstract unsafe class WindowThread : IDisposable
             default:
                 return OnMessage(message, wParam, lParam) ?? PInvoke.DefWindowProc(window, message, wParam, lParam);
         }
-    }
-
-    protected static LauncherException LastError(string action)
-    {
-        var error = new Win32Exception(Marshal.GetLastPInvokeError());
-        return new LauncherException($"{action}：{error.Message}（{error.NativeErrorCode}）", error);
     }
 
     public virtual void Dispose()

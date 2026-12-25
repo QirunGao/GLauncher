@@ -3,6 +3,7 @@ Copyright (c) FufuLauncher Dev Team. All rights reserved.
 Licensed under the MIT License.
 */
 
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -31,7 +32,8 @@ public sealed class AccountStore(AppPaths paths, IAccountRegistry registry, Func
                 throw new JsonException("账号内容不完整");
             return accounts;
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException
+                                      or DecoderFallbackException)
         {
             throw new LauncherException($"无法读取账号文件 {paths.AccountsFile}\n{e.Message}", e);
         }
@@ -56,30 +58,44 @@ public sealed class AccountStore(AppPaths paths, IAccountRegistry registry, Func
         return account;
     }
 
-    public void Rename(Guid id, string name) => Change(id, a => a with { Name = CheckName(name) });
+    public void Rename(Guid id, string name)
+    {
+        var accounts = Load().ToList();
+        var index = IndexOf(accounts, id);
+        accounts[index] = accounts[index] with { Name = CheckName(name) };
+        Save(accounts);
+    }
 
     public void Delete(Guid id)
     {
         var accounts = Load().ToList();
-        if (accounts.RemoveAll(a => a.Id == id) != 1) throw new LauncherException("账号已不存在，请刷新列表。");
+        accounts.RemoveAt(IndexOf(accounts, id));
         Save(accounts);
     }
 
     public void SwitchTo(Guid id)
     {
         if (isGameRunning()) throw new LauncherException("游戏正在运行，请先关闭游戏再切换账号。");
-        var account = Load().FirstOrDefault(a => a.Id == id) ?? throw new LauncherException("账号已不存在，请刷新列表。");
-        registry.Write(account.Login);
-        Change(id, a => a with { LastUsed = DateTime.Now });
+        var accounts = Load().ToList();
+        var index = IndexOf(accounts, id);
+        registry.Write(accounts[index].Login);
+
+        accounts[index] = accounts[index] with { LastUsed = DateTime.Now };
+        try
+        {
+            Save(accounts);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The switch itself has succeeded; only the displayed time stays old.
+            Log.Write($"无法记录账号使用时间：{e}");
+        }
     }
 
-    private void Change(Guid id, Func<GameAccount, GameAccount> change)
+    private static int IndexOf(List<GameAccount> accounts, Guid id)
     {
-        var accounts = Load().ToList();
         var index = accounts.FindIndex(a => a.Id == id);
-        if (index < 0) throw new LauncherException("账号已不存在，请刷新列表。");
-        accounts[index] = change(accounts[index]);
-        Save(accounts);
+        return index >= 0 ? index : throw new LauncherException("账号已不存在，请刷新列表。");
     }
 
     private static string CheckName(string name)
@@ -94,6 +110,6 @@ public sealed class AccountStore(AppPaths paths, IAccountRegistry registry, Func
         SharedFile.Write(paths.AccountsFile, JsonSerializer.Serialize(accounts, AccountsJson.Default.ListGameAccount));
 }
 
-[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
+[JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(List<GameAccount>))]
 internal sealed partial class AccountsJson : JsonSerializerContext;

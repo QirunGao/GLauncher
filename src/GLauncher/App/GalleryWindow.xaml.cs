@@ -4,15 +4,14 @@ Licensed under the MIT License.
 */
 
 using System.Diagnostics;
+using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.VisualBasic.FileIO;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Graphics;
 using Windows.Storage;
-using Windows.Win32;
 
 namespace GLauncher.App;
 
@@ -45,12 +44,7 @@ public sealed partial class GalleryWindow : Window
     {
         _folders = folders.DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
         InitializeComponent();
-        _ui.Attach(this);
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(GalleryTitleBar);
-        AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
-        var scale = PInvoke.GetDpiForSystem() / 96.0;
-        AppWindow.Resize(new SizeInt32((int)(1100 * scale), (int)(760 * scale)));
+        _ui.Attach(this, GalleryTitleBar, 1100, 760);
 
         _refreshTimer = DispatcherQueue.CreateTimer();
         _refreshTimer.Interval = TimeSpan.FromMilliseconds(500);
@@ -90,16 +84,17 @@ public sealed partial class GalleryWindow : Window
             .SelectMany(f => new DirectoryInfo(f.Path).EnumerateFiles("*.png")
                 .Select(i => new GalleryItem(i.FullName, i.CreationTime, f.Name)))
             .OrderByDescending(i => i.Time).ToList());
-        if (load != _loads || items.SequenceEqual(_items)) // A newer load has started, or nothing changed.
-        {
-            if (load == _loads) ShowItems();
-            return;
-        }
+        if (load != _loads) return; // A newer load has started.
+        if (!items.SequenceEqual(_items)) Replace(items);
+        ShowItems();
+    });
 
+    private void Replace(IReadOnlyList<GalleryItem> items)
+    {
         var index = Math.Max(Viewer.SelectedIndex, 0);
         var selected = Selected;
         _items = items;
-        Grouped.Source = items.GroupBy(i => i.Time.ToString("yyyy年M月d日"))
+        Grouped.Source = items.GroupBy(i => i.Time.ToString("yyyy年M月d日", CultureInfo.InvariantCulture))
             .Select(g => new GalleryGroup(g.Key, g)).ToList();
         Viewer.ItemsSource = items;
         if (Details.Visibility == Visibility.Visible)
@@ -108,8 +103,7 @@ public sealed partial class GalleryWindow : Window
             if (items.Count == 0) Details.Visibility = Visibility.Collapsed;
             else Viewer.SelectedItem = items.Contains(selected!) ? selected : items[Math.Min(index, items.Count - 1)];
         }
-        ShowItems();
-    });
+    }
 
     private void ShowItems()
     {

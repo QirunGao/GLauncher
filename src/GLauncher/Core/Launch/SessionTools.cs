@@ -34,11 +34,10 @@ internal sealed class SessionTools : IDisposable
         _worker.Start();
     }
 
-    /// <summary>Starts and stops tools to match the settings. Throws when a tool cannot start.</summary>
+    /// <summary>Starts and stops tools to match the settings. Throws when a tool cannot start. The frame rate hotkeys
+    /// may only be enabled if GUnlocker is loaded in the game.</summary>
     public void Apply(AppSettings settings)
     {
-        if (settings.QuickFps.Enabled) LaunchRules.Check(settings, _plugin.Load());
-
         if (_quickFps != settings.QuickFps || _screenshot != settings.Screenshot)
         {
             _hotkeys?.Dispose();
@@ -108,6 +107,7 @@ internal sealed class SessionTools : IDisposable
 
     private void SetFps(Func<int, int> change)
     {
+        LaunchRules.RequireFpsUnlock(_plugin.Load());
         var fps = _plugin.Change("TargetFps", current =>
             change(int.Parse(current, CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture));
         _report(SessionMessageKind.Info, $"目标帧率：{fps}");

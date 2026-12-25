@@ -103,8 +103,9 @@ internal sealed unsafe class FpsOverlay : WindowThread
         }
         if (_brush.IsNull || _font.IsNull) throw new LauncherException("无法创建 FPS 覆盖层的绘图资源。");
         if (!PInvoke.SetLayeredWindowAttributes(Window, Background, 0, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_COLORKEY))
-            throw LastError("无法设置 FPS 覆盖层透明");
-        if (PInvoke.SetTimer(Window, TimerId, 1000, null) == 0) throw LastError("无法创建 FPS 覆盖层计时器");
+            throw LauncherException.FromLastError("无法设置 FPS 覆盖层透明");
+        if (PInvoke.SetTimer(Window, TimerId, 1000, null) == 0)
+            throw LauncherException.FromLastError("无法创建 FPS 覆盖层计时器");
         PInvoke.ShowWindow(Window, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
     }
 
@@ -181,7 +182,8 @@ internal sealed unsafe class FpsOverlay : WindowThread
     private static (ulong Idle, ulong Total) CpuTimes()
     {
         FILETIME idle, kernel, user;
-        if (!PInvoke.GetSystemTimes(&idle, &kernel, &user)) throw LastError("无法读取 CPU 占用");
+        if (!PInvoke.GetSystemTimes(&idle, &kernel, &user))
+            throw LauncherException.FromLastError("无法读取 CPU 占用");
         return (Ticks(idle), Ticks(kernel) + Ticks(user)); // Kernel time includes idle time.
     }
 
@@ -205,7 +207,7 @@ internal sealed unsafe class FpsOverlay : WindowThread
         public float Read()
         {
             var instances = _category.GetInstanceNames()
-                .Where(n => n.Contains($"pid_{processId}_") && n.EndsWith("engtype_3D")).ToHashSet();
+                .Where(n => n.Contains($"pid_{processId}_") && n.EndsWith("engtype_3D", StringComparison.Ordinal)).ToHashSet();
             foreach (var gone in _counters.Keys.Where(k => !instances.Contains(k)).ToList()) Remove(gone);
 
             var total = 0f;

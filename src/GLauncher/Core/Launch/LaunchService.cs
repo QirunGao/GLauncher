@@ -13,7 +13,6 @@ namespace GLauncher.Core.Launch;
 public sealed class LaunchService(AppPaths paths, SettingsStore settings, PluginConfig plugin)
 {
     private const int ErrorCancelled = 1223;
-    private int _launching;
 
     /// <summary>The helper program and whether to elevate it. Changed only by tests.</summary>
     internal string HelperPath { get; init; } = Environment.ProcessPath!;
@@ -26,25 +25,17 @@ public sealed class LaunchService(AppPaths paths, SettingsStore settings, Plugin
     /// <summary>Raised on a worker thread when the helper has ended.</summary>
     public event Action? SessionEnded;
 
-    /// <summary>Completes when the game runs. Any problem prevents the start and is thrown.</summary>
+    /// <summary>Completes when the game runs. Any problem prevents the start and is thrown. Must not be called again
+    /// before it has completed.</summary>
     public async Task StartAsync()
     {
-        if (Interlocked.Exchange(ref _launching, 1) != 0) throw new LauncherException("正在启动游戏。");
-        try
-        {
-            await Task.Run(CheckBeforeStart);
-            await RunHelperAsync();
-        }
-        finally
-        {
-            Volatile.Write(ref _launching, 0);
-        }
+        await Task.Run(CheckBeforeStart);
+        await RunHelperAsync();
     }
 
     private void CheckBeforeStart()
     {
         var current = settings.Current;
-        current.Validate();
         var installation = GameInstallation.Open(current.GameExe);
         if (GameInstallation.IsRunning()) throw new LauncherException("游戏已经在运行。");
         if (current.PluginEnabled || current.QuickFps.Enabled) LaunchRules.Check(current, plugin.Load());

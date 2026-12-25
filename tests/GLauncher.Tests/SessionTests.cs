@@ -58,6 +58,26 @@ public sealed class SessionTests : TemporaryData
         Assert.Contains("插件关闭", File.ReadAllText(Paths.SessionLog));
     }
 
+    /// <summary>Turning on the plugin while the game runs does not load it into this game.</summary>
+    [Fact]
+    public async Task QuickFpsNeedsPluginThatWasLoadedAtStart()
+    {
+        UseGame("/c ping -n 5 127.0.0.1 >nul");
+        var service = Service();
+        var received = new TaskCompletionSource<SessionMessage>();
+        var ended = new TaskCompletionSource();
+        service.MessageReceived += message => received.TrySetResult(message);
+        service.SessionEnded += ended.SetResult;
+
+        await service.StartAsync();
+        _settings.Update(s => s with { PluginEnabled = true, QuickFps = s.QuickFps with { Enabled = true } });
+
+        var message = await received.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.Equal(SessionMessageKind.Error, message.Kind);
+        Assert.Contains("启动时没有加载插件", message.Text);
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
     [Fact]
     public async Task ReportsGameThatCannotStart()
     {

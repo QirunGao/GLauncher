@@ -79,11 +79,7 @@ public sealed partial class PluginOptionItem(PluginOption option, PluginConfig c
     private void Save(string value)
     {
         if (value == _value) return;
-        ui.Try("无法保存插件参数", () =>
-        {
-            config.Set(option.Section, value);
-            _value = value;
-        });
+        ui.Try("无法保存插件参数", () => _value = config.Set(option.Section, value));
         ui.Post(Notify);
     }
 
@@ -91,7 +87,7 @@ public sealed partial class PluginOptionItem(PluginOption option, PluginConfig c
 }
 
 public sealed partial class PluginViewModel(PluginConfig config, SettingsStore settings, UserInterface ui)
-    : ObservableObject, IRefreshable
+    : ObservableObject
 {
     [ObservableProperty] public partial IReadOnlyList<PluginGroup> Groups { get; private set; } = [];
     [ObservableProperty] public partial string Description { get; private set; } = "";
@@ -101,11 +97,7 @@ public sealed partial class PluginViewModel(PluginConfig config, SettingsStore s
     public bool PluginEnabled
     {
         get => settings.Current.PluginEnabled;
-        set
-        {
-            ui.Try("无法保存设置", () => settings.Update(s => s with { PluginEnabled = value }));
-            ui.Post(() => OnPropertyChanged());
-        }
+        set => ui.Save(settings, s => s with { PluginEnabled = value }, () => OnPropertyChanged(nameof(PluginEnabled)));
     }
 
     public void Refresh()

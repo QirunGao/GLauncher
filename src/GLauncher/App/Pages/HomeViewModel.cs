@@ -17,7 +17,7 @@ public sealed record AccountItem(GameAccount Account, bool IsCurrent)
                              (IsCurrent ? " · 当前账号" : "");
 }
 
-public sealed partial class HomeViewModel : ObservableObject, IRefreshable
+public sealed partial class HomeViewModel : ObservableObject
 {
     private readonly SettingsStore _settings;
     private readonly AccountStore _accounts;
@@ -51,11 +51,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRefreshable
     public bool PluginEnabled
     {
         get => _settings.Current.PluginEnabled;
-        set
-        {
-            _ui.Try("无法保存设置", () => _settings.Update(s => s with { PluginEnabled = value }));
-            _ui.Post(() => OnPropertyChanged());
-        }
+        set => _ui.Save(_settings, s => s with { PluginEnabled = value }, () => OnPropertyChanged(nameof(PluginEnabled)));
     }
 
     public void Refresh()

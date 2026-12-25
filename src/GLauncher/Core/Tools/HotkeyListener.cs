@@ -39,7 +39,7 @@ internal sealed unsafe class HotkeyListener : WindowThread
     {
         var keyboard = new RAWINPUTDEVICE { usUsagePage = 1, usUsage = 6, dwFlags = flags, hwndTarget = target };
         if (!PInvoke.RegisterRawInputDevices(&keyboard, 1, (uint)sizeof(RAWINPUTDEVICE)))
-            throw LastError("注册快捷键输入失败");
+            throw LauncherException.FromLastError("注册快捷键输入失败");
     }
 
     protected override LRESULT? OnMessage(uint message, WPARAM wParam, LPARAM lParam)

@@ -9,11 +9,13 @@ internal static class UnlockerContract
     public const uint ApiVersion = 1;
     public const int StatePending = 0;
     public const int StateReady = 1;
-    public const int StateFailed = 2;
 
     public static string SectionName(int processId) => $@"Local\GUnlocker.Handshake.{processId}";
     public static string EventName(int processId) => $@"Local\GUnlocker.Finished.{processId}";
 }
+
+/// <summary>GUnlockerApi::CheckResult.</summary>
+internal enum GameCheckResult { Ok = 0, FileError = 1, NotGame = 2, UnsupportedBuild = 3, SignatureMismatch = 4 }
 
 /// <summary>The shared memory through which GUnlocker receives its paths and reports the result.</summary>
 internal sealed class Handshake : IDisposable
@@ -83,7 +85,7 @@ internal static class UnlockerCheck
     private delegate uint GetApiVersion();
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall, CharSet = CharSet.Unicode)]
-    private delegate int CheckGame(string path, [Out] char[] message, int messageLength);
+    private delegate GameCheckResult CheckGame(string path, [Out] char[] message, int messageLength);
 
     /// <summary>Throws unless the plugin is intact and supports this exact game build.</summary>
     public static void Run(string dllPath, string gameExe)
@@ -108,13 +110,13 @@ internal static class UnlockerCheck
 
             var buffer = new char[4096];
             var result = Export<CheckGame>(module, "GUnlocker_CheckGame")(gameExe, buffer, buffer.Length);
-            if (result == 0) return;
+            if (result == GameCheckResult.Ok) return;
             var reason = result switch
             {
-                1 => "插件无法读取游戏文件",
-                2 => "所选文件不是有效的游戏程序",
-                3 => "插件不支持当前的游戏版本",
-                4 => "游戏文件的特征码与插件不一致",
+                GameCheckResult.FileError => "插件无法读取游戏文件",
+                GameCheckResult.NotGame => "所选文件不是有效的游戏程序",
+                GameCheckResult.UnsupportedBuild => "插件不支持当前的游戏版本",
+                GameCheckResult.SignatureMismatch => "游戏文件的特征码与插件不一致",
                 _ => $"插件检查失败（{result}）"
             };
             throw new LauncherException(

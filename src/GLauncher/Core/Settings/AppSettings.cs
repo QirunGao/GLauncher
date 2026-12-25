@@ -44,14 +44,6 @@ public sealed record AppSettings
             yield return (new Hotkey(QuickFps.DecreaseKey), "降低帧率");
         }
     }
-
-    public bool Equals(AppSettings? other) => other is not null &&
-        (GameExe, LaunchArgumentsEnabled, LaunchArguments, PluginEnabled, FpsOverlayEnabled) ==
-        (other.GameExe, other.LaunchArgumentsEnabled, other.LaunchArguments, other.PluginEnabled,
-            other.FpsOverlayEnabled) &&
-        QuickFps.Equals(other.QuickFps) && Screenshot.Equals(other.Screenshot);
-
-    public override int GetHashCode() => HashCode.Combine(GameExe, LaunchArguments, PluginEnabled, FpsOverlayEnabled);
 }
 
 public sealed record FpsPreset(int Fps, int Key = 0);
@@ -89,6 +81,7 @@ public sealed record QuickFpsSettings
         return current <= MinAdjustedFps ? current : Math.Max(MinAdjustedFps, current - AdjustStep);
     }
 
+    // Written by hand because a list is otherwise compared by reference. Include every new property.
     public bool Equals(QuickFpsSettings? other) => other is not null &&
         (Enabled, PresetsEnabled, AdjustEnabled, AdjustStep, IncreaseKey, DecreaseKey) ==
         (other.Enabled, other.PresetsEnabled, other.AdjustEnabled, other.AdjustStep, other.IncreaseKey,

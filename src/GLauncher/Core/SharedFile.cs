@@ -43,6 +43,11 @@ internal static class SharedFile
         return Retry(() => new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
     }
 
+    /// <summary>Whether the error can come from another process that uses the file at the moment.</summary>
+    private static bool IsTemporary(Exception e) =>
+        e is UnauthorizedAccessException or
+            (IOException and not (FileNotFoundException or DirectoryNotFoundException));
+
     private static T Retry<T>(Func<T> action)
     {
         var start = Environment.TickCount64;
@@ -52,8 +57,7 @@ internal static class SharedFile
             {
                 return action();
             }
-            catch (Exception e) when (e is (IOException and not (FileNotFoundException or DirectoryNotFoundException))
-                                          or UnauthorizedAccessException &&
+            catch (Exception e) when (IsTemporary(e) &&
                                       Environment.TickCount64 - start < Timeout.TotalMilliseconds)
             {
                 Thread.Sleep(20);

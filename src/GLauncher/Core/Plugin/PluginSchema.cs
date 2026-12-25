@@ -20,17 +20,17 @@ public sealed record PluginOption(string Section, string Name, string Group, Plu
         var valid = Kind switch
         {
             PluginValueKind.Bool => value is "0" or "1",
+            // GUnlocker does not accept a plus sign.
+            PluginValueKind.Int or PluginValueKind.Float when value.StartsWith('+') => false,
             PluginValueKind.Int => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _),
             PluginValueKind.Float => float.TryParse(value,
                                          NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                                         CultureInfo.InvariantCulture, out var number) && float.IsFinite(number) &&
-                                     !value.StartsWith('+'),
+                                         CultureInfo.InvariantCulture, out var number) && float.IsFinite(number),
             PluginValueKind.Key => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var key) &&
                                    key is >= 0 and <= 254,
             _ => !value.AsSpan().ContainsAny('\r', '\n')
         };
-        if (!valid || (Kind == PluginValueKind.Int && value.StartsWith('+')))
-            throw new LauncherException($"插件参数“{Name}”（{Section}）的值无效：{value}");
+        if (!valid) throw new LauncherException($"插件参数“{Name}”（{Section}）的值无效：{value}");
 
         if (Range == null) return;
         var amount = double.Parse(value, CultureInfo.InvariantCulture);

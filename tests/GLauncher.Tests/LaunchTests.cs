@@ -52,6 +52,34 @@ public sealed class LaunchTests : TemporaryData
         Assert.Contains("不支持当前的游戏版本", error.Message);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("MZ")]
+    [InlineData("This is a text file.")]
+    public void RejectsFilesThatAreNoPrograms(string content)
+    {
+        var file = Path.Combine(Paths.DataDir, "GenshinImpact.exe");
+        File.WriteAllText(file, content);
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, file));
+        Assert.Contains("不是有效的游戏程序", error.Message);
+    }
+
+    [Fact]
+    public void Rejects32BitPrograms()
+    {
+        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "cmd.exe");
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, file));
+        Assert.Contains("不是有效的游戏程序", error.Message);
+    }
+
+    [Fact]
+    public void ReportsUnreadableGame()
+    {
+        var file = Path.Combine(Paths.DataDir, "missing.exe");
+        var error = Assert.Throws<LauncherException>(() => UnlockerCheck.Run(AppPaths.PluginDll, file));
+        Assert.Contains("无法读取游戏文件", error.Message);
+    }
+
     [Fact]
     public void RejectsMissingDamagedOrForeignPlugin()
     {

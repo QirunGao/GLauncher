@@ -34,6 +34,12 @@ internal static class LaunchRules
         if (!settings.QuickFps.Enabled) return;
         if (!settings.PluginEnabled)
             throw new LauncherException("快捷调帧需要插件。请开启插件总开关，或关闭快捷调帧。");
+        RequireFpsUnlock(pluginValues);
+    }
+
+    /// <summary>The option can also be turned off while the game runs.</summary>
+    public static void RequireFpsUnlock(IReadOnlyDictionary<string, string> pluginValues)
+    {
         if (pluginValues["FpsUnlock"] != "1")
             throw new LauncherException("快捷调帧需要插件的“解锁帧率限制”。请开启该参数，或关闭快捷调帧。");
     }

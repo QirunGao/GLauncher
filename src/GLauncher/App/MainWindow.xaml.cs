@@ -1,12 +1,9 @@
-using GLauncher.App.Pages;
 using GLauncher.Core;
 using GLauncher.Core.Launch;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Windows.Graphics;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 
@@ -20,24 +17,20 @@ public interface IRefreshable
 
 public sealed partial class MainWindow : Window
 {
-    private readonly IServiceProvider _services;
+    private readonly IReadOnlyDictionary<string, Lazy<Page>> _pages;
+    private readonly List<string> _errors = [];
     private readonly DispatcherQueueTimer _informationTimer;
 
-    public MainWindow(IServiceProvider services, UserInterface ui, LaunchService launch)
+    /// <param name="pages">The pages by the tag of their navigation item. Each is created when it is first shown.</param>
+    public MainWindow(IReadOnlyDictionary<string, Lazy<Page>> pages, UserInterface ui, LaunchService launch)
     {
-        _services = services;
+        _pages = pages;
         InitializeComponent();
-        ui.Attach(this);
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
-        AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
-
-        var scale = PInvoke.GetDpiForSystem() / 96.0;
-        AppWindow.Resize(new SizeInt32((int)(1000 * scale), (int)(720 * scale)));
+        ui.Attach(this, AppTitleBar, 1000, 720);
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = (int)(720 * scale);
-            presenter.PreferredMinimumHeight = (int)(480 * scale);
+            presenter.PreferredMinimumWidth = UserInterface.Scale(720);
+            presenter.PreferredMinimumHeight = UserInterface.Scale(480);
         }
 
         _informationTimer = DispatcherQueue.CreateTimer();
@@ -69,9 +62,8 @@ public sealed partial class MainWindow : Window
         {
             Log.Write($"辅助进程报告：{message.Text}");
             // Errors stay, together, until the user closes the bar.
-            ErrorBar.Message = ErrorBar.IsOpen && !ErrorBar.Message.Split('\n').Contains(message.Text)
-                ? $"{ErrorBar.Message}\n{message.Text}"
-                : ErrorBar.IsOpen ? ErrorBar.Message : message.Text;
+            if (!_errors.Contains(message.Text)) _errors.Add(message.Text);
+            ErrorBar.Message = string.Join('\n', _errors);
             ErrorBar.IsOpen = true;
             return;
         }
@@ -80,17 +72,11 @@ public sealed partial class MainWindow : Window
         _informationTimer.Start();
     }
 
-    private void ErrorBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => sender.Message = "";
+    private void ErrorBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => _errors.Clear();
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        Page page = ((NavigationViewItem)args.SelectedItem).Tag switch
-        {
-            "Home" => _services.GetRequiredService<HomePage>(),
-            "Plugin" => _services.GetRequiredService<PluginPage>(),
-            "Tools" => _services.GetRequiredService<ToolsPage>(),
-            _ => _services.GetRequiredService<SettingsPage>()
-        };
+        var page = _pages[(string)((NavigationViewItem)args.SelectedItem).Tag].Value;
         PageHost.Content = page;
         (page as IRefreshable)?.Refresh();
     }

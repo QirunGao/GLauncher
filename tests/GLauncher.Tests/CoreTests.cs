@@ -21,17 +21,24 @@ public sealed class SettingsTests : TemporaryData
     public void SavesAndReadsBack()
     {
         var store = new SettingsStore(Paths);
-        var changes = 0;
-        store.Changed += () => changes++;
         store.Update(s => s with { GameExe = @"D:\原神\GenshinImpact.exe", FpsOverlayEnabled = true });
-        store.Update(s => s with { FpsOverlayEnabled = true });
         store.Update(s => s with
         {
             Screenshot = s.Screenshot with { Enabled = true, Hotkey = new Hotkey(0x53, Ctrl: true) }
         });
 
-        Assert.Equal(2, changes);
         Assert.Equal(store.Current, new SettingsStore(Paths).Current);
+    }
+
+    [Fact]
+    public void WritesOnlyChanges()
+    {
+        var store = new SettingsStore(Paths);
+        File.Delete(Paths.SettingsFile);
+        store.Update(s => s with { QuickFps = s.QuickFps with { Presets = s.QuickFps.Presets.ToList() } });
+        Assert.False(File.Exists(Paths.SettingsFile));
+        store.Update(s => s with { LaunchArgumentsEnabled = true });
+        Assert.True(File.Exists(Paths.SettingsFile));
     }
 
     [Theory]
@@ -82,7 +89,7 @@ public sealed class PluginConfigTests : TemporaryData
     [Fact]
     public void ShippedSchemaIsComplete()
     {
-        Assert.Equal(64, _schema.Options.Count);
+        Assert.Equal(63, _schema.Options.Count);
         Assert.All(["FpsUnlock", "TargetFps"], name => Assert.Contains(_schema.Options, o => o.Section == name));
         Assert.Equal(6, _schema.Options.Count(o => o.Warning != null));
     }
@@ -136,6 +143,9 @@ public sealed class PluginConfigTests : TemporaryData
     [InlineData("CameraOffsetY", "-5.1")]
     [InlineData("RainbowFixedColorIdx", "8")]
     [InlineData("FovValue", "NaN")]
+    [InlineData("FovValue", "0")]
+    [InlineData("FovValue", "+90")]
+    [InlineData("CameraMaxDistance", "101")]
     [InlineData("FovValue", "1,5")]
     [InlineData("FpsUnlock", "true")]
     [InlineData("CraftKey", "300")]
@@ -146,6 +156,13 @@ public sealed class PluginConfigTests : TemporaryData
         var before = Config.Load();
         Assert.Throws<LauncherException>(() => Config.Set(section, value));
         Assert.Equal(before, Config.Load());
+    }
+
+    [Fact]
+    public void ReturnsStoredValue()
+    {
+        Assert.Equal("a b", Config.Set("CustomTitleText", " a b "));
+        Assert.Equal("a b", Config.Load()["CustomTitleText"]);
     }
 
     [Fact]
@@ -230,6 +247,17 @@ public sealed class AccountTests : TemporaryData
         Store.Delete(account.Id);
         Assert.Empty(Store.Load());
         Assert.Throws<LauncherException>(() => Store.Delete(account.Id));
+    }
+
+    [Fact]
+    public void SwitchSucceedsWhenItsTimeCannotBeSaved()
+    {
+        _registry.Login = "a";
+        var account = Store.SaveCurrent("x");
+        _registry.Login = "b";
+        using (File.Open(Paths.AccountsFile, FileMode.Open, FileAccess.Read, FileShare.Read)) Store.SwitchTo(account.Id);
+        Assert.Equal("a", _registry.Login);
+        Assert.Equal(account, Assert.Single(Store.Load()));
     }
 
     [Fact]

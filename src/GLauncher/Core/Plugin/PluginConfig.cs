@@ -21,7 +21,8 @@ public sealed class PluginConfig(string path, string schemaPath)
         return values;
     }
 
-    public void Set(string section, string value) => Change(section, _ => value);
+    /// <summary>Returns the value as it was stored.</summary>
+    public string Set(string section, string value) => Change(section, _ => value);
 
     /// <summary>Changes one value, keeping changes made meanwhile by the other process. Returns the new value.</summary>
     public string Change(string section, Func<string, string> change)

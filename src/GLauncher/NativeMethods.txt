@@ -18,8 +18,6 @@ GetDpiForSystem
 GetExitCodeThread
 GetForegroundWindow
 GetMessage
-GetModuleHandle
-GetProcAddress
 GetRawInputData
 GetSystemTimes
 GetWindowTextLength
@@ -29,7 +27,6 @@ IGraphicsCaptureItemInterop
 InvalidateRect
 IsWindowVisible
 KillTimer
-MapVirtualKey
 MessageBox
 PostMessage
 PostQuitMessage
@@ -55,9 +52,7 @@ WriteProcessMemory
 WM_CLOSE
 WM_DESTROY
 WM_INPUT
-WM_KEYUP
 WM_PAINT
-WM_SYSKEYUP
 WM_TIMER
 CloseHandle
 FillRect

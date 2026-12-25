@@ -15,14 +15,10 @@ public sealed class SettingsStore
 
     public AppSettings Current { get; private set; } = new();
 
-    public event Action? Changed;
-
     public void Update(Func<AppSettings, AppSettings> change)
     {
         var next = change(Current);
-        if (next == Current) return;
-        Save(next);
-        Changed?.Invoke();
+        if (next != Current) Save(next);
     }
 
     private void Save(AppSettings settings)

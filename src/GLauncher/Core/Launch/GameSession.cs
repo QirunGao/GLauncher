@@ -47,6 +47,7 @@ internal sealed class GameSession : IDisposable
     {
         GameProcess? game = null;
         SessionTools? tools = null;
+        bool pluginLoaded;
         try
         {
             var settingsVersion = File.GetLastWriteTimeUtc(paths.SettingsFile);
@@ -60,7 +61,8 @@ internal sealed class GameSession : IDisposable
                 Log.Write($"启动 {installation.ExePath}，插件{(settings.PluginEnabled ? "开启" : "关闭")}");
                 game = GameProcess.CreateSuspended(installation.ExePath,
                     settings.LaunchArgumentsEnabled ? settings.LaunchArguments : "");
-                if (settings.PluginEnabled)
+                pluginLoaded = settings.PluginEnabled;
+                if (pluginLoaded)
                     game.Inject(AppPaths.PluginDll, paths.PluginConfigFile, paths.UnlockerLog);
                 tools = new SessionTools(game.Id, plugin, Send);
                 tools.Apply(settings);
@@ -82,7 +84,7 @@ internal sealed class GameSession : IDisposable
             }
 
             Send(SessionMessageKind.Started, "游戏已启动");
-            WatchSettings(paths, settingsVersion, game, tools);
+            WatchSettings(paths, settingsVersion, game, tools, pluginLoaded);
             Log.Write("游戏已退出");
             return 0;
         }
@@ -93,8 +95,9 @@ internal sealed class GameSession : IDisposable
         }
     }
 
-    /// <summary>Applies changed tool settings until the game ends.</summary>
-    private void WatchSettings(AppPaths paths, DateTime version, GameProcess game, SessionTools tools)
+    /// <summary>Applies changed tool settings until the game ends. The plugin switch only affects the next start, so
+    /// what counts here is whether this game has the plugin.</summary>
+    private void WatchSettings(AppPaths paths, DateTime version, GameProcess game, SessionTools tools, bool pluginLoaded)
     {
         while (!game.Exited.WaitOne(SettingsInterval))
         {
@@ -103,7 +106,13 @@ internal sealed class GameSession : IDisposable
             version = current;
             try
             {
-                tools.Apply(SettingsStore.Read(paths.SettingsFile));
+                var settings = SettingsStore.Read(paths.SettingsFile);
+                if (settings.QuickFps.Enabled && !pluginLoaded)
+                {
+                    Send(SessionMessageKind.Error, "快捷调帧在本次游戏中不可用，因为启动时没有加载插件。");
+                    settings = settings with { QuickFps = settings.QuickFps with { Enabled = false } };
+                }
+                tools.Apply(settings);
             }
             catch (Exception e)
             {

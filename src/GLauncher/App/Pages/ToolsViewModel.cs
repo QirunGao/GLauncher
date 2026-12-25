@@ -1,6 +1,6 @@
-using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GLauncher.Core;
 using GLauncher.Core.Game;
 using GLauncher.Core.Settings;
 
@@ -15,7 +15,7 @@ public sealed partial class FpsPresetItem(int index, ToolsViewModel owner) : Obs
     public double Fps
     {
         get => Preset.Fps;
-        set => Save(value is >= 1 and <= QuickFpsSettings.MaxFps ? Preset with { Fps = (int)value } : Preset);
+        set => owner.ChangeNumber(value, fps => Save(Preset with { Fps = fps }));
     }
 
     public object Key
@@ -30,7 +30,7 @@ public sealed partial class FpsPresetItem(int index, ToolsViewModel owner) : Obs
         q with { Presets = q.Presets.Select((p, i) => i == index ? preset : p).ToList() });
 }
 
-public sealed partial class ToolsViewModel : ObservableObject, IRefreshable
+public sealed partial class ToolsViewModel : ObservableObject
 {
     private readonly SettingsStore _settings;
     private readonly UserInterface _ui;
@@ -75,7 +75,7 @@ public sealed partial class ToolsViewModel : ObservableObject, IRefreshable
     public double AdjustStep
     {
         get => QuickFps.AdjustStep;
-        set => ChangeQuickFps(q => value is >= 1 and <= QuickFpsSettings.MaxFps ? q with { AdjustStep = (int)value } : q);
+        set => ChangeNumber(value, step => ChangeQuickFps(q => q with { AdjustStep = step }));
     }
 
     public object IncreaseKey
@@ -115,13 +115,20 @@ public sealed partial class ToolsViewModel : ObservableObject, IRefreshable
     internal void ChangeQuickFps(Func<QuickFpsSettings, QuickFpsSettings> change) =>
         Change(s => s with { QuickFps = change(s.QuickFps) });
 
-    /// <summary>Saves a change. Rejected values are reported and the controls return to the stored ones.</summary>
-    private void Change(Func<AppSettings, AppSettings> change)
+    /// <summary>Passes on a whole number. The settings check its range.</summary>
+    internal void ChangeNumber(double value, Action<int> change)
     {
-        if (change(_settings.Current) != _settings.Current)
-            _ui.Try("无法保存设置", () => _settings.Update(change));
+        if (double.IsInteger(value))
+        {
+            change((int)Math.Clamp(value, int.MinValue, int.MaxValue));
+            return;
+        }
+        // An emptied box has no number; it only shows the stored one again.
+        if (!double.IsNaN(value)) _ui.Try("无法保存设置", () => throw new LauncherException($"请输入整数，而不是 {value}。"));
         _ui.Post(Refresh);
     }
+
+    private void Change(Func<AppSettings, AppSettings> change) => _ui.Save(_settings, change, Refresh);
 
     public void Refresh()
     {
