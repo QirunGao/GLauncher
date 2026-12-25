@@ -29,7 +29,9 @@
     <WindowsPackageType>MSIX</WindowsPackageType>
     <EnableMsixTooling>true</EnableMsixTooling>
     <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
-    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
+    <!-- Unsigned without a certificate. -->
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxPackageSigningEnabled Condition="'$(PackageCertificateThumbprint)' != ''">true</AppxPackageSigningEnabled>
     <AppxBundle>Never</AppxBundle>
     <DebugType>embedded</DebugType>
     <AppxPackageDir>$(MSBuildThisFileDirectory)bin\msix\package\</AppxPackageDir>

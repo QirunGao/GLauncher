@@ -1,0 +1,88 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022 # Visual Studio 2022, for GUnlocker
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: GLauncher
+
+      # The tests load the real plugin.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/GUnlocker
+          path: GUnlocker
+
+      - name: Check version
+        if: github.ref_type == 'tag'
+        working-directory: GLauncher/src/GLauncher
+        run: |
+          $version = '${{ github.ref_name }}'.Substring(1)
+          $project = ([xml](Get-Content GLauncher.csproj -Raw)).SelectSingleNode('//Version').InnerText
+          $package = ([xml](Get-Content Package.appxmanifest -Raw)).Package.Identity.Version
+          if ($project -ne $version -or $package -ne "$version.0") { throw "Tag $version, GLauncher.csproj $project, Package.appxmanifest $package" }
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: GLauncher/global.json
+
+      - uses: microsoft/setup-msbuild@v3
+        with:
+          msbuild-architecture: x64
+
+      - name: Build GUnlocker
+        run: msbuild GUnlocker\GUnlocker.sln -p:Configuration=Release -p:Platform=x64 -v:m -nologo
+
+      # Also builds the unpackaged launcher, which the tests start.
+      - name: Test
+        working-directory: GLauncher
+        run: dotnet test tests\GLauncher.Tests -c Release -p:Platform=x64
+
+      - name: Build unsigned package
+        working-directory: GLauncher
+        run: dotnet build src\GLauncher -c Release -p:Platform=x64 -p:Msix=true
+
+      - name: Collect
+        run: |
+          New-Item -ItemType Directory package\portable | Out-Null
+          Copy-Item GLauncher\src\GLauncher\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\* package\portable -Recurse
+          Copy-Item GLauncher\LICENSE package\portable
+          $msix = @(Get-ChildItem GLauncher\src\GLauncher\bin\msix\package -Recurse -Filter GLauncher_*.msix)
+          if ($msix.Count -ne 1) { throw "Expected one package, found $($msix.Count)" }
+          Copy-Item $msix[0].FullName package\GLauncher-unsigned.msix
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GLauncher
+          path: package
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: GLauncher
+          path: package
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd package/portable && zip -qr "../../GLauncher-$TAG-portable.zip" .)
+          mv package/GLauncher-unsigned.msix "GLauncher-$TAG-unsigned.msix"
+          gh release create "$TAG" "GLauncher-$TAG-portable.zip" "GLauncher-$TAG-unsigned.msix" --repo "$GITHUB_REPOSITORY" --title "GLauncher $TAG" --generate-notes --verify-tag

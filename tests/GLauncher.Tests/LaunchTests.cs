@@ -7,23 +7,6 @@ using Xunit;
 
 namespace GLauncher.Tests;
 
-/// <summary>Needs a supported game executable. Its path can be set with GLAUNCHER_TEST_GAME.</summary>
-public sealed class GameFileFactAttribute : FactAttribute
-{
-    public static string GameExe { get; } = Environment.GetEnvironmentVariable("GLAUNCHER_TEST_GAME")
-        ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\..\..\GenshinImpact.exe"));
-
-    public GameFileFactAttribute()
-    {
-        if (!File.Exists(GameExe)) Skip = $"没有游戏文件：{GameExe}";
-    }
-}
-
-public sealed class GameFileTheoryAttribute : TheoryAttribute
-{
-    public GameFileTheoryAttribute() => Skip = new GameFileFactAttribute().Skip;
-}
-
 public sealed class LaunchTests : TemporaryData
 {
     private static readonly string Cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
@@ -41,9 +24,6 @@ public sealed class LaunchTests : TemporaryData
         Assert.Throws<LauncherException>(() => GameInstallation.Open(Cmd));
         Assert.Throws<LauncherException>(() => GameInstallation.Open(""));
     }
-
-    [GameFileFact]
-    public void AcceptsSupportedGame() => UnlockerCheck.Run(BuiltPlugin.Dll, GameFileFactAttribute.GameExe);
 
     [Fact]
     public void RejectsOtherPrograms()

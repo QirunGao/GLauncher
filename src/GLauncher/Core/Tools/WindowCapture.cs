@@ -4,7 +4,6 @@ Licensed under the MIT License.
 */
 
 using System.Runtime.InteropServices;
-using Windows.Foundation.Metadata;
 using Windows.Graphics.Capture;
 using Windows.Graphics.DirectX;
 using Windows.Graphics.DirectX.Direct3D11;
@@ -34,7 +33,7 @@ internal static class WindowCapture
         using var session = pool.CreateCaptureSession(item);
         session.IsCursorCaptureEnabled = false;
         // Without this property (before Windows 11) the system briefly draws a border around the window.
-        if (ApiInformation.IsPropertyPresent(typeof(GraphicsCaptureSession).FullName!, "IsBorderRequired"))
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
             session.IsBorderRequired = false;
 
         var arrived = new TaskCompletionSource<Direct3D11CaptureFrame>(

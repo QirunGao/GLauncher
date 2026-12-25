@@ -139,7 +139,7 @@ public sealed partial class GalleryWindow : Window
         await _ui.TryAsync("无法使用剪贴板", async () =>
         {
             var package = new DataPackage { RequestedOperation = operation };
-            package.SetStorageItems([await StorageFile.GetFileFromPathAsync(item.Path)]);
+            package.SetStorageItems(new IStorageItem[] { await StorageFile.GetFileFromPathAsync(item.Path) });
             Clipboard.SetContent(package);
             Clipboard.Flush();
         });

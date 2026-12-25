@@ -6,7 +6,7 @@ namespace GLauncher.Core.Plugin;
 /// <param name="files">The installed plugin, which the user can replace at any time.</param>
 public sealed class PluginConfig(string path, Func<PluginFiles> files)
 {
-    private (string Path, DateTime Written, PluginSchema Schema)? _loaded;
+    private ((string Path, DateTime Written, long Length) File, PluginSchema Schema)? _loaded;
 
     public string Path { get; } = path;
 
@@ -15,10 +15,11 @@ public sealed class PluginConfig(string path, Func<PluginFiles> files)
     {
         get
         {
-            var file = files().Schema;
-            var written = File.GetLastWriteTimeUtc(file);
-            if (_loaded is not { } loaded || loaded.Path != file || loaded.Written != written)
-                _loaded = loaded = (file, written, PluginSchema.Load(file));
+            var info = new FileInfo(files().Schema);
+            // The time alone can miss a change, because the system clock may advance only every 16 ms.
+            var file = (info.FullName, info.LastWriteTimeUtc, info.Exists ? info.Length : 0);
+            if (_loaded is not { } loaded || loaded.File != file)
+                _loaded = loaded = (file, PluginSchema.Load(info.FullName));
             return loaded.Schema;
         }
     }

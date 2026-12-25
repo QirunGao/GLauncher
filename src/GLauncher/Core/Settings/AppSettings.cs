@@ -66,7 +66,8 @@ public sealed record QuickFpsSettings
 
     public bool Enabled { get; init; }
     public bool PresetsEnabled { get; init; } = true;
-    public IReadOnlyList<FpsPreset> Presets { get; init; } = [new(30), new(60), new(90), new(120), new(144)];
+    public IReadOnlyList<FpsPreset> Presets { get; init; } =
+        new FpsPreset[] { new(30), new(60), new(90), new(120), new(144) };
     public bool AdjustEnabled { get; init; } = true;
     public int AdjustStep { get; init; } = 10;
     public int IncreaseKey { get; init; } = 0x26;

@@ -26,7 +26,6 @@
   <ItemGroup>
     <ProjectReference Include="$(LauncherDir)GLauncher.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <AssemblyMetadata Include="LauncherExe" Value="$(LauncherDir)bin\x64\$(Configuration)\net10.0-windows10.0.26100.0\win-x64\GLauncher.exe" />
-    <AssemblyMetadata Include="ImageTest" Value="$(GUnlockerDir)ImageTest.exe" />
   </ItemGroup>
 
   <ItemGroup>
