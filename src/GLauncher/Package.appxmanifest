@@ -7,14 +7,14 @@
 
   <!-- Publisher must be the subject of the signing certificate. Increase Version for every package that is installed
        over another one. -->
-  <Identity Name="GLauncher" Publisher="CN=GQR Code Signing" Version="1.0.1.0" />
+  <Identity Name="GLauncher" Publisher="CN=GQR Code Signing" Version="1.0.2.0" />
 
   <Properties>
     <DisplayName>GLauncher</DisplayName>
     <PublisherDisplayName>GQR</PublisherDisplayName>
     <Logo>Package\StoreLogo.png</Logo>
-    <!-- The login data belongs to the game, which must see what the launcher writes. All other registry changes stay
-         private to the package. -->
+    <!-- The game is started by the package and inherits its registry view. Without this, the game would save its
+         settings where it cannot find them when it is started in another way. -->
     <virtualization:RegistryWriteVirtualization>
       <virtualization:ExcludedKeys>
         <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\miHoYo\Genshin Impact</virtualization:ExcludedKey>

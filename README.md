@@ -6,7 +6,6 @@
 
 - 启动游戏，可设置启动参数
 - 加载 [GUnlocker](https://github.com/QirunGao/GUnlocker) 插件并修改其参数
-- 多账号切换
 - FPS 覆盖层、快捷调帧、截图与画廊
 
 > [!WARNING]
@@ -23,7 +22,7 @@
 以**管理员身份**打开 PowerShell，进入下载文件夹，把第一行的文件名改成实际的名称，然后依次运行：
 
 ```powershell
-$file = Convert-Path .\GLauncher-v1.0.1-unsigned.msix
+$file = Convert-Path .\GLauncher-v1.0.2-unsigned.msix
 ```
 
 创建一张只属于你自己的证书。名称必须与下面完全相同，否则无法安装：
@@ -78,14 +77,13 @@ Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
 
 ## 数据
 
-保存在 `%LOCALAPPDATA%\Packages\GLauncher_<发布者 ID>\LocalState`，**卸载时会一起删除**。在设置页可以打开这个文件夹，也可以用环境变量 `GLAUNCHER_DATA_DIR` 更改位置。
+保存在 `%LOCALAPPDATA%\Packages\GLauncher_<发布者 ID>\LocalState`，**卸载时会一起删除**。在设置页可以打开这个文件夹，也可以用环境变量 `GLAUNCHER_DATA_DIR` 更改位置，更改后的数据不会随卸载删除。
 
 | 文件 | 内容 |
 | --- | --- |
 | `settings.json` | 启动器设置 |
 | `GUnlocker.ini` | 插件参数 |
 | `Plugin` | 插件文件 |
-| `accounts.json` | 账号登录信息，可用于登录账号，**请勿分享** |
 | `Logs` | 启动器、辅助进程和插件的日志 |
 
 文件损坏时会报错，不会自动重置。

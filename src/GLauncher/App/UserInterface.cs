@@ -86,19 +86,7 @@ public sealed class UserInterface
     public async Task<bool> ConfirmAsync(string title, string text, string confirm) =>
         await ShowAsync(title, text, confirm, "取消") == ContentDialogResult.Primary;
 
-    /// <summary>Returns null when the user cancels.</summary>
-    public async Task<string?> AskAsync(string title, string text, int maxLength)
-    {
-        var box = new TextBox { Text = text, MaxLength = maxLength };
-        box.Loaded += (_, _) =>
-        {
-            box.Focus(FocusState.Programmatic);
-            box.SelectAll();
-        };
-        return await ShowAsync(title, box, "确定", "取消") == ContentDialogResult.Primary ? box.Text : null;
-    }
-
-    private async Task<ContentDialogResult> ShowAsync(string title, object content, string? primary, string close)
+    private async Task<ContentDialogResult> ShowAsync(string title, string text, string? primary, string close)
     {
         // WinUI allows only one dialog at a time.
         await _dialogGate.WaitAsync();
@@ -108,18 +96,16 @@ public sealed class UserInterface
             {
                 XamlRoot = _window!.Content.XamlRoot,
                 Title = title,
-                Content = content is string text
-                    ? new ScrollViewer
+                Content = new ScrollViewer
+                {
+                    Content = new TextBlock
                     {
-                        Content = new TextBlock
-                        {
-                            Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true
-                        }
+                        Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true
                     }
-                    : content,
+                },
                 CloseButtonText = close,
                 // Confirmations ask before something is lost, so Enter cancels them.
-                DefaultButton = content is string ? ContentDialogButton.Close : ContentDialogButton.Primary
+                DefaultButton = ContentDialogButton.Close
             };
             if (primary != null) dialog.PrimaryButtonText = primary;
             return await dialog.ShowAsync();

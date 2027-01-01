@@ -1,5 +1,4 @@
 using GLauncher.Core;
-using GLauncher.Core.Accounts;
 using GLauncher.Core.Launch;
 using GLauncher.Core.Plugin;
 using GLauncher.Core.Settings;
@@ -196,91 +195,6 @@ public sealed class PluginConfigTests : TemporaryData
         LaunchRules.Check(settings, Config.Load);
         Config.Set("FpsUnlock", "0");
         Assert.Throws<LauncherException>(() => LaunchRules.Check(settings, Config.Load));
-    }
-}
-
-public sealed class AccountTests : TemporaryData
-{
-    private sealed class FakeRegistry : IAccountRegistry
-    {
-        public string? Login { get; set; }
-        public string? Read() => Login;
-        public void Write(string login) => Login = login;
-    }
-
-    private readonly FakeRegistry _registry = new();
-    private bool _running;
-    private AccountStore Store => new(Paths, _registry, () => _running);
-
-    [Fact]
-    public void SwitchesBetweenAccounts()
-    {
-        _registry.Login = "a";
-        var first = Store.SaveCurrent(" 大号 ");
-        _registry.Login = "b";
-        Assert.True(Store.HasUnsavedLogin());
-        Store.SaveCurrent("小号");
-        Assert.False(Store.HasUnsavedLogin());
-
-        Store.SwitchTo(first.Id);
-
-        Assert.Equal("a", _registry.Login);
-        Assert.Equal("大号", Store.Load().Single(a => a.Login == _registry.Login).Name);
-    }
-
-    [Fact]
-    public void RefusesWithoutLoginDuplicatesAndRunningGame()
-    {
-        Assert.Throws<LauncherException>(() => Store.SaveCurrent("x"));
-        _registry.Login = "a";
-        var account = Store.SaveCurrent("x");
-        Assert.Throws<LauncherException>(() => Store.SaveCurrent("y"));
-        _registry.Login = "b";
-        _running = true;
-        Assert.Throws<LauncherException>(() => Store.SwitchTo(account.Id));
-        Assert.Equal("b", _registry.Login);
-    }
-
-    [Fact]
-    public void RenamesAndDeletes()
-    {
-        _registry.Login = "a";
-        var account = Store.SaveCurrent("x");
-        Assert.Throws<LauncherException>(() => Store.Rename(account.Id, " "));
-        Store.Rename(account.Id, "y");
-        Assert.Equal("y", Assert.Single(Store.Load()).Name);
-        Store.Delete(account.Id);
-        Assert.Empty(Store.Load());
-        Assert.Throws<LauncherException>(() => Store.Delete(account.Id));
-    }
-
-    [Fact]
-    public void SwitchSucceedsWhenItsTimeCannotBeSaved()
-    {
-        _registry.Login = "a";
-        var account = Store.SaveCurrent("x");
-        _registry.Login = "b";
-        using (File.Open(Paths.AccountsFile, FileMode.Open, FileAccess.Read, FileShare.Read)) Store.SwitchTo(account.Id);
-        Assert.Equal("a", _registry.Login);
-        Assert.Equal(account, Assert.Single(Store.Load()));
-    }
-
-    [Fact]
-    public void KeepsDamagedFile()
-    {
-        File.WriteAllText(Paths.AccountsFile, "[{}]");
-        _registry.Login = "a";
-        Assert.Throws<LauncherException>(() => Store.SaveCurrent("x"));
-        Assert.Equal("[{}]", File.ReadAllText(Paths.AccountsFile));
-    }
-
-    [Fact]
-    public void DecodesRegistryValue()
-    {
-        Assert.Null(AccountRegistry.Decode(null));
-        Assert.Null(AccountRegistry.Decode([0, 65]));
-        Assert.Equal("AB", AccountRegistry.Decode([65, 66, 0, 67]));
-        Assert.Equal("AB", AccountRegistry.Decode([65, 66]));
     }
 }
 

@@ -1,7 +1,5 @@
 using GLauncher.App.Pages;
 using GLauncher.Core;
-using GLauncher.Core.Accounts;
-using GLauncher.Core.Game;
 using GLauncher.Core.Launch;
 using GLauncher.Core.Plugin;
 using GLauncher.Core.Settings;
@@ -49,12 +47,10 @@ public sealed partial class LauncherApp : Application
         var ui = new UserInterface();
         var settings = new SettingsStore(_paths);
         var plugin = new PluginConfig(_paths.PluginConfigFile, () => PluginFiles.Of(_paths, settings.Current));
-        var registry = new AccountRegistry();
-        var accounts = new AccountStore(_paths, registry, GameInstallation.IsRunning);
         var launch = new LaunchService(_paths, settings, plugin);
         return new MainWindow(new Dictionary<string, Lazy<Page>>
         {
-            ["Home"] = new(() => new HomePage(new HomeViewModel(settings, accounts, registry, launch, ui))),
+            ["Home"] = new(() => new HomePage(new HomeViewModel(settings, launch, ui))),
             ["Plugin"] = new(() => new PluginPage(new PluginViewModel(_paths, plugin, settings, ui))),
             ["Tools"] = new(() => new ToolsPage(new ToolsViewModel(settings, ui))),
             ["Settings"] = new(() => new SettingsPage(new SettingsViewModel(_paths, settings, ui)))

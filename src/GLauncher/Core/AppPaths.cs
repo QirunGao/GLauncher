@@ -19,7 +19,6 @@ public sealed class AppPaths
 
     public string DataDir { get; }
     public string SettingsFile => Path.Combine(DataDir, "settings.json");
-    public string AccountsFile => Path.Combine(DataDir, "accounts.json");
     public string PluginConfigFile => Path.Combine(DataDir, "GUnlocker.ini");
     public string DefaultPluginFolder => Path.Combine(DataDir, "Plugin");
     public string LogDir => Path.Combine(DataDir, "Logs");
@@ -33,6 +32,10 @@ public sealed class AppPaths
 
     /// <summary>Whether the launcher was installed as an MSIX package.</summary>
     public static bool IsPackaged { get; } = HasPackage();
+
+    /// <summary>Whether uninstalling deletes the data, which is not the case in a folder chosen by the user.</summary>
+    public bool IsRemovedWithPackage =>
+        IsPackaged && DataDir == Windows.Storage.ApplicationData.Current.LocalFolder.Path;
 
     /// <remarks>Windows redirects what a package writes to the usual AppData folders, where neither the game nor
     /// GUnlocker would find it. The folder of the package has the same path for everyone.</remarks>
