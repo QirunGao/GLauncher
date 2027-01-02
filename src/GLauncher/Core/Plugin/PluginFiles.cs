@@ -27,7 +27,7 @@ public sealed record PluginFiles(string Folder)
     /// <summary>Checks the library and keeps others from replacing it until the result is disposed.</summary>
     public IDisposable LockTrusted(string trustedHash)
     {
-        if (!Exist) throw new LauncherException($"还没有安装插件，未启动游戏。请在插件页导入，或关闭插件总开关。\n{Folder}");
+        if (!Exist) throw new LauncherException($"还没有安装插件，未启动游戏。请在插件页导入，或关闭插件。\n{Folder}");
         var file = OpenDll();
         if (Hash(file) == trustedHash) return file;
         file.Dispose();

@@ -118,6 +118,25 @@ public sealed class PluginConfigTests : TemporaryData
         PluginSchema.Parse($"[General]\nVersion = 1\nDescription = x\n[A]\nName = a\nGroup = g\nType = {type}\nValue = 1\n{limit}\n"));
 
     [Fact]
+    public void ReadsParentAndChoices()
+    {
+        Assert.Equal("FpsUnlock", _schema.Options.Single(o => o.Section == "TargetFps").Parent);
+        Assert.Equal(["动态循环", "固定颜色"], _schema.Options.Single(o => o.Section == "RainbowDamageMode").Choices);
+    }
+
+    [Theory]
+    [InlineData("g", "int", "Parent = Missing")]
+    [InlineData("g", "int", "Parent = B")] // Itself
+    [InlineData("other", "int", "Parent = A")]
+    [InlineData("g", "int", "Choices = x|y")]
+    [InlineData("g", "int", "Min = 0\nMax = 2\nChoices = x|y")]
+    [InlineData("g", "float", "Min = 0\nMax = 1\nChoices = x|y")]
+    public void RejectsInvalidParentOrChoices(string group, string type, string line) =>
+        Assert.Throws<LauncherException>(() => PluginSchema.Parse(
+            "[General]\nVersion = 1\nDescription = x\n[A]\nName = a\nGroup = g\nType = bool\nValue = 1\n" +
+            $"[B]\nName = b\nGroup = {group}\nType = {type}\nValue = 1\n{line}\n"));
+
+    [Fact]
     public void CreatesFileWithDefaults()
     {
         var values = Config.Load();

@@ -15,54 +15,89 @@
             <NumberBox MinWidth="130" AutomationProperties.Name="{x:Bind Name}" Value="{x:Bind Number, Mode=TwoWay}" />
         </DataTemplate>
         <DataTemplate x:Key="TextEditor" x:DataType="local:PluginOptionItem">
-            <TextBox Width="240" AutomationProperties.Name="{x:Bind Name}" Text="{x:Bind Text, Mode=TwoWay}" />
+            <TextBox Width="180" AutomationProperties.Name="{x:Bind Name}" Text="{x:Bind Text, Mode=TwoWay}" />
         </DataTemplate>
         <DataTemplate x:Key="KeyEditor" x:DataType="local:PluginOptionItem">
             <controls:KeyBox Value="{x:Bind Key, Mode=TwoWay}" />
         </DataTemplate>
+        <DataTemplate x:Key="ChoiceEditor" x:DataType="local:PluginOptionItem">
+            <ComboBox
+                MinWidth="130"
+                AutomationProperties.Name="{x:Bind Name}"
+                ItemsSource="{x:Bind Choices}"
+                SelectedIndex="{x:Bind ChoiceIndex, Mode=TwoWay}" />
+        </DataTemplate>
         <local:PluginEditorSelector
             x:Key="EditorSelector"
             Bool="{StaticResource BoolEditor}"
+            Choice="{StaticResource ChoiceEditor}"
             Key="{StaticResource KeyEditor}"
             Number="{StaticResource NumberEditor}"
             Text="{StaticResource TextEditor}" />
     </Page.Resources>
 
-    <ScrollViewer>
-        <StackPanel MaxWidth="900" Margin="24,16,24,24" Spacing="4">
-            <Grid Style="{StaticResource CardStyle}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="启用 GUnlocker" />
-                    <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
-                    <TextBlock Style="{StaticResource HintStyle}" Text="总开关在下次启动游戏时生效；参数修改后立即写入，游戏运行时会自动重新加载。" />
-                </StackPanel>
-                <Button Grid.Column="1" Command="{x:Bind ViewModel.ResetCommand}" Content="恢复默认参数" IsEnabled="{x:Bind ViewModel.IsInstalled, Mode=OneWay}" />
-                <ToggleSwitch
-                    Grid.Column="2"
-                    AutomationProperties.Name="启用 GUnlocker"
-                    IsOn="{x:Bind ViewModel.PluginEnabled, Mode=TwoWay}"
-                    Style="{StaticResource SwitchStyle}" />
-            </Grid>
-            <Grid Style="{StaticResource CardStyle}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="插件目录" />
-                    <TextBlock IsTextSelectionEnabled="True" Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.Folder, Mode=OneWay}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+    <Grid MaxWidth="1000" Margin="24,16,24,0" RowSpacing="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="{x:Bind ViewModel.Title, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
+            </StackPanel>
+            <AutoSuggestBox
+                Grid.Column="1"
+                Width="200"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="搜索选项"
+                PlaceholderText="搜索选项"
+                QueryIcon="Find"
+                Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Visibility="{x:Bind ViewModel.HasOptions, Mode=OneWay}" />
+            <Button
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="更多操作"
+                ToolTipService.ToolTip="更多操作">
+                <FontIcon FontSize="16" Glyph="&#xE712;" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem Command="{x:Bind ViewModel.ImportCommand}" Text="导入插件…" />
+                        <MenuFlyoutItem Command="{x:Bind ViewModel.ResetCommand}" IsEnabled="{x:Bind ViewModel.IsInstalled, Mode=OneWay}" Text="恢复默认参数…" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Command="{x:Bind ViewModel.OpenFolderCommand}" Text="打开插件目录" ToolTipService.ToolTip="{x:Bind ViewModel.Folder, Mode=OneWay}" />
+                        <MenuFlyoutItem Command="{x:Bind ViewModel.ChooseFolderCommand}" Text="更改插件目录…" />
+                        <MenuFlyoutItem Command="{x:Bind ViewModel.UseDefaultFolderCommand}" Text="恢复默认目录" Visibility="{x:Bind ViewModel.HasCustomFolder, Mode=OneWay}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <ToggleSwitch
+                Grid.Column="3"
+                AutomationProperties.Name="启用 GUnlocker"
+                IsOn="{x:Bind ViewModel.PluginEnabled, Mode=TwoWay}"
+                Style="{StaticResource SwitchStyle}"
+                ToolTipService.ToolTip="启动游戏时加载插件，下次启动游戏时生效" />
+        </Grid>
+
+        <StackPanel Grid.Row="1">
+            <InfoBar
+                Title="还没有安装插件"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsMissing, Mode=OneWay}"
+                Message="请下载并解压 GUnlocker，然后导入其中的 GUnlocker.dll。">
+                <InfoBar.ActionButton>
                     <Button Command="{x:Bind ViewModel.ImportCommand}" Content="导入" />
-                    <Button Command="{x:Bind ViewModel.ChooseFolderCommand}" Content="更改目录" />
-                    <Button Command="{x:Bind ViewModel.UseDefaultFolderCommand}" Content="恢复默认目录" Visibility="{x:Bind ViewModel.HasCustomFolder, Mode=OneWay}" />
-                </StackPanel>
-            </Grid>
+                </InfoBar.ActionButton>
+            </InfoBar>
             <InfoBar
                 Title="插件文件需要确认"
                 IsClosable="False"
@@ -79,42 +114,86 @@
                 IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
                 Severity="Error" />
-
-            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}">
-                <ItemsRepeater.Layout>
-                    <StackLayout Spacing="4" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate x:DataType="local:PluginGroup">
-                        <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Header="{x:Bind Name}">
-                            <ItemsControl ItemsSource="{x:Bind Options}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="local:PluginOptionItem">
-                                        <Grid MinHeight="44" ColumnSpacing="12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                                <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind Hint}" Visibility="{x:Bind HintVisibility}" />
-                                            </StackPanel>
-                                            <Button Grid.Column="1" Click="Help_Click" Content="查看效果" Tag="{x:Bind}" Visibility="{x:Bind HelpVisibility}" />
-                                            <ContentControl
-                                                Grid.Column="2"
-                                                VerticalAlignment="Center"
-                                                Content="{x:Bind}"
-                                                ContentTemplateSelector="{StaticResource EditorSelector}"
-                                                IsTabStop="False" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Expander>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
         </StackPanel>
-    </ScrollViewer>
+
+        <Grid Grid.Row="2" ColumnSpacing="16" Visibility="{x:Bind ViewModel.HasOptions, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ListView
+                Margin="-4,0,0,0"
+                AutomationProperties.Name="选项分组"
+                ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}"
+                SelectedItem="{x:Bind ViewModel.SelectedGroup, Mode=TwoWay}">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:PluginGroup">
+                        <Grid AutomationProperties.Name="{x:Bind Name}" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" Text="{x:Bind Name}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource HintStyle}"
+                                Text="{x:Bind CountText, Mode=OneWay}"
+                                ToolTipService.ToolTip="已开启的选项" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+
+            <ScrollViewer x:Name="OptionsView" Grid.Column="1" Margin="0,0,-24,0" Padding="0,0,24,0">
+                <ItemsControl Margin="0,0,0,24" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Shown, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:PluginSection">
+                            <StackPanel>
+                                <TextBlock Margin="0,8,0,8" Style="{StaticResource StrongStyle}" Text="{x:Bind Name}" />
+                                <Grid Padding="0" Style="{StaticResource CardStyle}">
+                                    <!-- The line above the first option lies under the edge of the card. -->
+                                    <ItemsControl Margin="0,-1,0,0" IsTabStop="False" ItemsSource="{x:Bind Options}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="local:PluginOptionItem">
+                                                <Grid
+                                                    MinHeight="56"
+                                                    Padding="16,8"
+                                                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                                    BorderThickness="0,1,0,0"
+                                                    ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Margin="{x:Bind Indent}" VerticalAlignment="Center" Opacity="{x:Bind TextOpacity, Mode=OneWay}">
+                                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource HintStyle}" Text="{x:Bind Hint}" Visibility="{x:Bind HintVisibility}" />
+                                                    </StackPanel>
+                                                    <HyperlinkButton Grid.Column="1" Click="Help_Click" Content="查看效果" Tag="{x:Bind}" Visibility="{x:Bind HelpVisibility}" />
+                                                    <ContentControl
+                                                        Grid.Column="2"
+                                                        VerticalAlignment="Center"
+                                                        Content="{x:Bind}"
+                                                        ContentTemplateSelector="{StaticResource EditorSelector}"
+                                                        IsEnabled="{x:Bind IsEnabled, Mode=OneWay}"
+                                                        IsTabStop="False" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </Page>

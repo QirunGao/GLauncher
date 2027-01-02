@@ -15,24 +15,44 @@
 
         <TitleBar x:Name="AppTitleBar" Title="GLauncher" />
 
+        <!-- The labels are below the icons, so the pane is always open and as narrow as a compact one. -->
         <NavigationView
             x:Name="Navigation"
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
+            IsPaneToggleButtonVisible="False"
             IsSettingsVisible="False"
-            OpenPaneLength="200"
+            ItemInvoked="Navigation_ItemInvoked"
+            OpenPaneLength="80"
+            PaneDisplayMode="Left"
             SelectionChanged="Navigation_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="主页" Icon="Home" Tag="Home" />
-                <NavigationViewItem Content="插件" Tag="Plugin">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xEA86;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem AutomationProperties.Name="主页" Tag="Home">
+                    <StackPanel Margin="0,10" Spacing="4">
+                        <FontIcon FontSize="20" Glyph="&#xE80F;" />
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="主页" />
+                    </StackPanel>
                 </NavigationViewItem>
-                <NavigationViewItem Content="工具" Icon="Repair" Tag="Tools" />
+                <NavigationViewItem AutomationProperties.Name="插件" Tag="Plugin">
+                    <StackPanel Margin="0,10" Spacing="4">
+                        <FontIcon FontSize="20" Glyph="&#xEA86;" />
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="插件" />
+                    </StackPanel>
+                </NavigationViewItem>
+                <NavigationViewItem AutomationProperties.Name="工具" Tag="Tools">
+                    <StackPanel Margin="0,10" Spacing="4">
+                        <FontIcon FontSize="20" Glyph="&#xE90F;" />
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="工具" />
+                    </StackPanel>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="设置" Icon="Setting" Tag="Settings" />
+                <NavigationViewItem AutomationProperties.Name="设置" Tag="Settings">
+                    <StackPanel Margin="0,10" Spacing="4">
+                        <FontIcon FontSize="20" Glyph="&#xE713;" />
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="设置" />
+                    </StackPanel>
+                </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
             <Grid>

@@ -44,8 +44,7 @@ public sealed partial class MainWindow : Window
             if (e.WindowActivationState != WindowActivationState.Deactivated)
                 (PageHost.Content as IRefreshable)?.Refresh();
         };
-        Closed += (_, _) => Application.Current.Exit(); // Also closes the gallery.
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        Show("Home");
     }
 
     public void BringToFront()
@@ -56,8 +55,20 @@ public sealed partial class MainWindow : Window
         PInvoke.SetForegroundWindow(new HWND(WinRT.Interop.WindowNative.GetWindowHandle(this)));
     }
 
+    /// <summary>Shows a page by its tag. The navigation keeps its selection for pages without an item.</summary>
+    public void Show(string tag)
+    {
+        var page = _pages[tag].Value;
+        if (ReferenceEquals(PageHost.Content, page)) return;
+        PageHost.Content = page;
+        (page as IRefreshable)?.Refresh();
+        if (Navigation.MenuItems.Concat(Navigation.FooterMenuItems).Cast<NavigationViewItem>()
+                .FirstOrDefault(i => (string)i.Tag == tag) is { } item) Navigation.SelectedItem = item;
+    }
+
     private void Show(SessionMessage message)
     {
+        (PageHost.Content as IRefreshable)?.Refresh(); // The message can be about a new picture.
         if (message.Kind == SessionMessageKind.Error)
         {
             Log.Write($"辅助进程报告：{message.Text}");
@@ -74,10 +85,10 @@ public sealed partial class MainWindow : Window
 
     private void ErrorBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => _errors.Clear();
 
-    private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        var page = _pages[(string)((NavigationViewItem)args.SelectedItem).Tag].Value;
-        PageHost.Content = page;
-        (page as IRefreshable)?.Refresh();
-    }
+    private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) =>
+        Show((string)((NavigationViewItem)args.SelectedItem).Tag);
+
+    /// <summary>Returns from the gallery, which leaves the home page selected.</summary>
+    private void Navigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) =>
+        Show((string)args.InvokedItemContainer.Tag);
 }

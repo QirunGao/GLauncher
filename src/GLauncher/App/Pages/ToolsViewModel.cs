@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GLauncher.Core;
-using GLauncher.Core.Game;
 using GLauncher.Core.Settings;
 
 namespace GLauncher.App.Pages;
@@ -34,7 +33,6 @@ public sealed partial class ToolsViewModel : ObservableObject
 {
     private readonly SettingsStore _settings;
     private readonly UserInterface _ui;
-    private GalleryWindow? _gallery;
 
     public ToolsViewModel(SettingsStore settings, UserInterface ui)
     {
@@ -145,21 +143,4 @@ public sealed partial class ToolsViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenFolder() => _ui.OpenFolder(ScreenshotFolder);
-
-    [RelayCommand]
-    private void OpenGallery()
-    {
-        if (_gallery != null)
-        {
-            _gallery.Activate();
-            return;
-        }
-        var folders = new List<GalleryFolder> { new("启动器截图", ScreenshotFolder) };
-        if (_settings.Current.GameExe is { Length: > 0 } exe)
-            _ui.Try("无法读取游戏截图目录",
-                () => folders.Add(new GalleryFolder("游戏内拍照", GameInstallation.Open(exe).ScreenshotFolder)));
-        _gallery = new GalleryWindow(folders);
-        _gallery.Closed += (_, _) => _gallery = null;
-        _gallery.Activate();
-    }
 }

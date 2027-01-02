@@ -9,6 +9,10 @@ public sealed partial class PluginPage : Page, IRefreshable
     {
         ViewModel = viewModel;
         InitializeComponent();
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(viewModel.Shown)) OptionsView.ChangeView(null, 0, null, true);
+        };
     }
 
     public PluginViewModel ViewModel { get; }
@@ -17,7 +21,7 @@ public sealed partial class PluginPage : Page, IRefreshable
 
     private void Help_Click(object sender, RoutedEventArgs e)
     {
-        var button = (Button)sender;
+        var button = (HyperlinkButton)sender;
         var image = new Image { Source = ((PluginOptionItem)button.Tag).HelpImage, MaxWidth = 640 };
         var style = new Style(typeof(FlyoutPresenter));
         style.Setters.Add(new Setter(MaxWidthProperty, 700.0));

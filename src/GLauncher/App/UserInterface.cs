@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using GLauncher.Core;
+using GLauncher.Core.Game;
 using GLauncher.Core.Settings;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -116,6 +117,8 @@ public sealed class UserInterface
         }
     }
 
+    public nint WindowHandle => WinRT.Interop.WindowNative.GetWindowHandle(_window!);
+
     private WindowId WindowId => _window!.AppWindow.Id;
 
     /// <param name="extension">With the leading period.</param>
@@ -128,6 +131,14 @@ public sealed class UserInterface
 
     public async Task<string?> PickFolderAsync() =>
         (await new FolderPicker(WindowId) { CommitButtonText = "选择" }.PickSingleFolderAsync())?.Path;
+
+    /// <summary>Lets the user choose the game and stores the choice.</summary>
+    public Task ChooseGameAsync(SettingsStore settings) => TryAsync("无法使用所选文件", async () =>
+    {
+        if (await PickFileAsync(".exe") is not { } path) return;
+        var game = GameInstallation.Open(path);
+        settings.Update(s => s with { GameExe = game.ExePath });
+    });
 
     public void OpenFolder(string folder) => Try("无法打开文件夹", () =>
     {

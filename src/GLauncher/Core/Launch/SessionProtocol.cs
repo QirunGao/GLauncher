@@ -35,7 +35,7 @@ internal static class LaunchRules
         if (!settings.PluginEnabled)
         {
             if (settings.QuickFps.Enabled)
-                throw new LauncherException("快捷调帧需要插件。请开启插件总开关，或关闭快捷调帧。");
+                throw new LauncherException("快捷调帧需要插件。请开启插件，或关闭快捷调帧。");
             return;
         }
         var values = loadPluginValues();

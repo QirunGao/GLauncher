@@ -11,9 +11,12 @@ public enum PluginValueKind { Bool, Int, Float, String, Key }
 
 /// <param name="Warning">Shown for confirmation before the option is turned off.</param>
 /// <param name="NeedsRestart">GUnlocker reads the option only while the game starts.</param>
+/// <param name="Parent">The switch that the option belongs to. The option has no effect while it is off.</param>
+/// <param name="Choices">Names of the values of a number, starting with 0.</param>
 /// <param name="Minimum">Smallest allowed number, if limited. Maximum works the same way.</param>
 public sealed record PluginOption(string Section, string Name, string Group, PluginValueKind Kind, string Default,
-    string? Help, string? Warning, bool NeedsRestart, double? Minimum, double? Maximum)
+    string? Help, string? Warning, bool NeedsRestart, string? Parent, IReadOnlyList<string>? Choices, double? Minimum,
+    double? Maximum)
 {
     public void Validate(string value)
     {
@@ -80,6 +83,7 @@ public sealed class PluginSchema
         var general = sections.Find(s => s.Name == "General") ?? throw new LauncherException("缺少 [General]");
         var options = sections.Where(s => s != general).Select(ParseOption).ToList();
         if (options.Count == 0) throw new LauncherException("没有任何选项");
+        for (var i = 0; i < options.Count; i++) CheckParent(options[i], options.Take(i));
         return new PluginSchema(Required(general, "Version"), Required(general, "Description"), options);
     }
 
@@ -97,9 +101,22 @@ public sealed class PluginSchema
         var option = new PluginOption(section.Name, Required(section, "Name"), Required(section, "Group"), kind,
             Required(section, "Value"), section.Values.GetValueOrDefault("Help"),
             section.Values.GetValueOrDefault("Warning"), section.Values.GetValueOrDefault("Restart") == "1",
+            section.Values.GetValueOrDefault("Parent"),
+            section.Values.GetValueOrDefault("Choices")?.Split('|', StringSplitOptions.TrimEntries),
             Limit(section, kind, "Min"), Limit(section, kind, "Max"));
+        if (option.Choices is { } choices &&
+            (kind != PluginValueKind.Int || option.Minimum != 0 || option.Maximum != choices.Count - 1))
+            throw new LauncherException($"[{section.Name}] 的 Choices 与类型或允许范围不一致");
         option.Validate(option.Default);
         return option;
+    }
+
+    /// <summary>A parent comes before its options in the same group and has no parent itself.</summary>
+    private static void CheckParent(PluginOption option, IEnumerable<PluginOption> previous)
+    {
+        if (option.Parent != null && !previous.Any(p => p.Section == option.Parent && p.Group == option.Group &&
+                                                        p is { Kind: PluginValueKind.Bool, Parent: null }))
+            throw new LauncherException($"[{option.Section}] 的 Parent 无效：{option.Parent}");
     }
 
     private static double? Limit(IniSection section, PluginValueKind kind, string key)

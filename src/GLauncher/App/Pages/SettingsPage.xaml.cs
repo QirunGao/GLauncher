@@ -2,7 +2,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace GLauncher.App.Pages;
 
-public sealed partial class SettingsPage : Page
+public sealed partial class SettingsPage : Page, IRefreshable
 {
     public SettingsPage(SettingsViewModel viewModel)
     {
@@ -11,4 +11,6 @@ public sealed partial class SettingsPage : Page
     }
 
     public SettingsViewModel ViewModel { get; }
+
+    public void Refresh() => ViewModel.Refresh();
 }

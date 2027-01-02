@@ -48,12 +48,23 @@ public sealed partial class LauncherApp : Application
         var settings = new SettingsStore(_paths);
         var plugin = new PluginConfig(_paths.PluginConfigFile, () => PluginFiles.Of(_paths, settings.Current));
         var launch = new LaunchService(_paths, settings, plugin);
+        var library = new ScreenshotLibrary(settings);
+        var options = new PluginViewModel(_paths, plugin, settings, ui);
+        var gallery = new Lazy<GalleryPage>(() => new GalleryPage(library, ui, () => Show("Home")));
         return new MainWindow(new Dictionary<string, Lazy<Page>>
         {
-            ["Home"] = new(() => new HomePage(new HomeViewModel(settings, launch, ui))),
-            ["Plugin"] = new(() => new PluginPage(new PluginViewModel(_paths, plugin, settings, ui))),
+            ["Home"] = new(() => new HomePage(new HomeViewModel(settings, options, library, launch, ui), Show, item =>
+            {
+                gallery.Value.Prepare(item);
+                Show("Gallery");
+            })),
+            ["Gallery"] = new(() => gallery.Value),
+            ["Plugin"] = new(() => new PluginPage(options)),
             ["Tools"] = new(() => new ToolsPage(new ToolsViewModel(settings, ui))),
             ["Settings"] = new(() => new SettingsPage(new SettingsViewModel(_paths, settings, ui)))
         }, ui, launch);
+
+        // Called only after clicks, when the window exists.
+        void Show(string page) => _window!.Show(page);
     }
 }

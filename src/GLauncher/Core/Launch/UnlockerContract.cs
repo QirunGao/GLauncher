@@ -120,7 +120,7 @@ internal static class UnlockerCheck
                 _ => $"插件检查失败（{result}）"
             };
             throw new LauncherException(
-                $"{reason}，未启动游戏。\n{Handshake.Text(buffer)}\n\n如需不使用插件启动，请关闭插件总开关。");
+                $"{reason}，未启动游戏。\n{Handshake.Text(buffer)}\n\n如需不使用插件启动，请关闭插件。");
         }
         finally
         {

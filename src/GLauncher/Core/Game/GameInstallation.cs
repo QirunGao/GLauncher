@@ -17,7 +17,7 @@ public sealed record GameInstallation(string ExePath)
 
     public static GameInstallation Open(string exePath)
     {
-        if (string.IsNullOrWhiteSpace(exePath)) throw new LauncherException("还没有选择游戏程序，请先在设置中选择。");
+        if (string.IsNullOrWhiteSpace(exePath)) throw new LauncherException("还没有选择游戏程序。");
         if (!Path.GetFileName(exePath).Equals(ExeName, StringComparison.OrdinalIgnoreCase))
             throw new LauncherException($"请选择 {ExeName}：\n{exePath}");
         if (!Path.IsPathFullyQualified(exePath) || !File.Exists(exePath))

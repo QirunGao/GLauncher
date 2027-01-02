@@ -22,7 +22,7 @@
 以**管理员身份**打开 PowerShell，进入下载文件夹，把第一行的文件名改成实际的名称，然后依次运行：
 
 ```powershell
-$file = Convert-Path .\GLauncher-v1.0.2-unsigned.msix
+$file = Convert-Path .\GLauncher-v1.1.0-unsigned.msix
 ```
 
 创建一张只属于你自己的证书。名称必须与下面完全相同，否则无法安装：
@@ -69,11 +69,13 @@ Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
 
 ## 使用
 
-1. 在设置页选择 `GenshinImpact.exe`。
-2. 如需插件，从 [GUnlocker Releases](https://github.com/QirunGao/GUnlocker/releases) 下载并解压，在插件页点击“导入”，选择 `GUnlocker.dll`，再打开“启用 GUnlocker”。
+1. 在主页点击“选择游戏”，选择 `GenshinImpact.exe`。之后可以在设置页更改。
+2. 如需插件，从 [GUnlocker Releases](https://github.com/QirunGao/GUnlocker/releases) 下载并解压，在插件页点击“导入”，选择 `GUnlocker.dll`，再打开右上角的开关。
 3. 在主页启动游戏，并允许管理员权限。
 
-插件文件变化后，需要在插件页重新确认才会加载。插件不支持当前的游戏版本时不会启动游戏；可以等待插件更新，或关闭插件总开关。
+插件文件变化后，需要在插件页重新确认才会加载。插件不支持当前的游戏版本时不会启动游戏；可以等待插件更新，或在主页关闭插件。
+
+截图和游戏内拍摄的照片在主页的“打开画廊”中查看。截图快捷键在工具页开启。
 
 ## 数据
 
